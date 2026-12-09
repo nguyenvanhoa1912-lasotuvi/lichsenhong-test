@@ -307,8 +307,8 @@ nav.tabs button.on{color:var(--sen);font-weight:700}
 <section class="view" id="v-ngayam">
   <div class="card tet" id="tetCard"></div>
   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
-    <h2>Ngày giỗ · sinh nhật âm</h2>
-    <button class="primary" id="btnAddEv">+ Thêm</button>
+    <h2>Ngày giỗ · sinh nhật</h2>
+    <div style="display:flex;gap:8px;align-items:center"><button class="iconbtn" id="btnEvVoice" aria-label="Thêm ngày giỗ, sinh nhật bằng giọng nói"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="primary" id="btnAddEv">+ Thêm</button></div>
   </div>
   <div id="evList"></div>
   <h2>Lễ sắp tới</h2>
@@ -398,13 +398,18 @@ nav.tabs button.on{color:var(--sen);font-weight:700}
   <button class="ghost" id="scanClose" style="width:100%;margin-top:10px">Đóng</button>
 </div>
 <div class="sheet" id="sheetEv">
-  <h3>Thêm ngày âm lặp hằng năm</h3>
-  <label for="eName">Tên</label><input id="eName" placeholder="Ví dụ: Giỗ ông nội">
-  <label for="eType">Loại</label>
-  <select id="eType"><option>Ngày giỗ</option><option>Sinh nhật âm</option><option>Kỷ niệm</option></select>
+  <h3>Thêm ngày lặp hằng năm</h3>
+  <label for="eName">Tên</label>
+  <div style="display:flex;gap:8px"><input id="eName" placeholder="Ví dụ: Giỗ ông nội ngày 12 tháng 3 âm lịch"><button class="iconbtn" id="eMic" aria-label="Đọc bằng giọng nói" style="flex-shrink:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+  <button class="ghost" id="eParse" style="margin-top:8px;min-height:36px;padding:6px 12px;font-size:13px">✦ Tự nhận ngày tháng từ câu</button>
+  <div id="eHint" class="pill green" style="display:none;margin-top:8px;border-radius:10px;white-space:normal;line-height:1.4"></div>
   <div class="row">
-    <div><label for="eD">Ngày âm</label><select id="eD"></select></div>
-    <div><label for="eM">Tháng âm</label><select id="eM"></select></div>
+    <div><label for="eType">Loại</label><select id="eType"><option>Ngày giỗ</option><option>Sinh nhật</option><option>Kỷ niệm</option></select></div>
+    <div><label for="eCal">Theo lịch</label><select id="eCal"><option value="am">Âm lịch</option><option value="duong">Dương lịch</option></select></div>
+  </div>
+  <div class="row">
+    <div><label for="eD" id="eDl">Ngày âm</label><select id="eD"></select></div>
+    <div><label for="eM" id="eMl">Tháng âm</label><select id="eM"></select></div>
   </div>
   <label for="eRemind">Nhắc trước</label>
   <select id="eRemind"><option value="1">1 ngày</option><option value="3">3 ngày</option><option value="7">7 ngày</option></select>
@@ -489,8 +494,13 @@ function holidaysOf(o,l){var out=[];var a=LE_DUONG[o.d+"-"+o.m];if(a)out.push(a)
   // Giao thua: ngay cuoi thang Chap
   if(l.m==12){var nx=solar2lunar.apply(null,jdToDate(l.jd+1));if(nx.d==1&&nx.m==1)out.push("Giao thừa");}}
   return out;}
-function evOn(l){return evs.filter(function(e){if(l.leap)return false;if(e.d==l.d&&e.m==l.m)return true;
+function evOn(l){var o=fromJd(l.jd);return evs.filter(function(e){
+  if(e.cal=="duong"){if(e.d==o.d&&e.m==o.m)return true;var md=new Date(o.y,o.m,0).getDate();return e.m==o.m&&e.d>md&&o.d==md;}
+  if(l.leap)return false;if(e.d==l.d&&e.m==l.m)return true;
   if(e.d==30&&l.d==29&&e.m==l.m){var nx=solar2lunar.apply(null,jdToDate(l.jd+1));return nx.d==1;}return false;});}
+function nextEvent(e){if(e.cal!="duong")return nextLunar(e.d,e.m);var tj=jdOf(T);
+  for(var y=T.y;y<=T.y+1;y++){var md=new Date(y,e.m,0).getDate(),o={d:Math.min(e.d,md),m:e.m,y:y},j=jdOf(o);if(j>=tj){o.left=j-tj;return o;}}return null;}
+function evDateText(e){return e.d+"/"+e.m+(e.cal=="duong"?" dương":" âm");}
 function tasksOn(o){var key=iso(o);return tasks.filter(function(t){return t.date==key;});}
 
 function applyTheme(){document.body.classList.toggle("light",S.theme=="light");document.body.classList.toggle("tm",S.theme=="tm");document.body.classList.toggle("sm",S.theme=="sm");
@@ -525,7 +535,7 @@ function renderDayDetail(){
   hol.forEach(function(x){h+='<span class="pill">'+esc(x)+"</span>";});
   h+='<span class="pill gold">'+tietKhi(l.jd)+"</span></div>";
   var items="";
-  ev.forEach(function(e){items+='<div class="li"><svg width="28" height="24" aria-hidden="true"><use href="#sen"/></svg><div class="grow"><b>'+esc(e.name)+'</b><div class="sub">'+esc(e.type)+" · "+e.d+"/"+e.m+" âm</div></div></div>";});
+  ev.forEach(function(e){items+='<div class="li"><svg width="28" height="24" aria-hidden="true"><use href="#sen"/></svg><div class="grow"><b>'+esc(e.name)+'</b><div class="sub">'+esc(e.type)+" · "+evDateText(e)+"</div></div></div>";});
   tk.forEach(function(t){items+='<div class="li'+(t.done?" done":"")+'"><span class="pill green">Việc</span><div class="grow"><b>'+esc(t.title)+'</b><div class="sub">'+(t.time||"Cả ngày")+" · "+esc(t.tag)+"</div></div></div>";});
   if(items)h+='<div class="list">'+items+"</div>";
   h+='<div class="row" style="margin-top:12px"><button class="ghost" id="ddTo">Xem tờ lịch</button><button class="primary" id="ddAdd">+ Việc ngày này</button></div>';
@@ -598,8 +608,8 @@ function renderNgayAm(){
   $("tetCard").innerHTML='<svg width="76" height="66" aria-hidden="true"><use href="#sen"/></svg><div style="flex:1"><div class="muted" style="font-size:13px">Còn đến Tết '+canChiNam(tet.ly)+'</div><div class="cd serif">'+tet.left+' <span style="font-size:18px">ngày</span></div><div class="muted" style="font-size:13px">Mùng 1 Tết: '+THU[dow(tet)]+", "+tet.d+"/"+tet.m+"/"+tet.y+"</div></div>";
   var h="";
   if(!evs.length){h='<div class="card empty"><svg aria-hidden="true"><use href="#nu"/></svg>Thêm ngày giỗ, sinh nhật âm để app tự tính ngày dương mỗi năm.</div>';}
-  else{var arr=evs.map(function(e,i){var n=nextLunar(e.d,e.m);return {e:e,i:i,n:n};}).sort(function(a,b){return a.n.left-b.n.left;});
-    h='<div class="list">';arr.forEach(function(x){h+='<div class="li"><svg width="34" height="30" aria-hidden="true"><use href="#sen"/></svg><div class="grow"><b>'+esc(x.e.name)+'</b><div class="sub">'+esc(x.e.type)+" · "+x.e.d+"/"+x.e.m+" âm → "+THU_S[dow(x.n)]+" "+x.n.d+"/"+x.n.m+"/"+x.n.y+" · nhắc trước "+x.e.remind+' ngày</div></div><span class="pill'+(x.n.left<=7?"":" green")+'">'+(x.n.left==0?"Hôm nay":"còn "+x.n.left+" ngày")+'</span><button class="del" data-dev="'+x.i+'" aria-label="Xoá"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>';});h+="</div>";}
+  else{var arr=evs.map(function(e,i){var n=nextEvent(e);return {e:e,i:i,n:n};}).sort(function(a,b){return a.n.left-b.n.left;});
+    h='<div class="list">';arr.forEach(function(x){h+='<div class="li"><svg width="34" height="30" aria-hidden="true"><use href="#sen"/></svg><div class="grow"><b>'+esc(x.e.name)+'</b><div class="sub">'+esc(x.e.type)+" · "+evDateText(x.e)+" → "+THU_S[dow(x.n)]+" "+x.n.d+"/"+x.n.m+"/"+x.n.y+" · nhắc trước "+x.e.remind+' ngày</div></div><span class="pill'+(x.n.left<=7?"":" green")+'">'+(x.n.left==0?"Hôm nay":"còn "+x.n.left+" ngày")+'</span><button class="del" data-dev="'+x.i+'" aria-label="Xoá"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></div>';});h+="</div>";}
   $("evList").innerHTML=h;
   // le sap toi: quet 120 ngay
   var out=[];var tj=jdOf(T);for(var i=0;i<120&&out.length<8;i++){var o=fromJd(tj+i);var l=solar2lunar(o.d,o.m,o.y);holidaysOf(o,l).forEach(function(x){out.push({x:x,o:o,l:l,left:i});});}
@@ -657,9 +667,14 @@ $("taskList").onclick=function(e){var c=e.target.closest("[data-tk]");if(c){var 
   var d=e.target.closest("[data-del]");if(d){tasks.splice(+d.dataset.del,1);save("tasks",tasks);renderTasks();}};
 function fillSel(id,n,fmt){var h="";for(var i=1;i<=n;i++)h+='<option value="'+i+'">'+(fmt?fmt(i):i)+"</option>";$(id).innerHTML=h;}
 fillSel("eD",30);fillSel("eM",12,function(i){return i+" ("+THANG_AM[i-1]+")";});fillSel("cLD",30);fillSel("cLM",12,function(i){return i+" ("+THANG_AM[i-1]+")";});
-$("btnAddEv").onclick=function(){$("eName").value="";openSheet("sheetEv");};
+$("btnAddEv").onclick=function(){$("eName").value="";$("eHint").style.display="none";$("eType").value="Ngày giỗ";$("eCal").value="am";syncCal();openSheet("sheetEv");};
 $("eSave").onclick=function(){var n=$("eName").value.trim().normalize("NFC");if(!n){toast("Nhập tên");return;}
-  evs.push({name:n,type:$("eType").value,d:+$("eD").value,m:+$("eM").value,remind:+$("eRemind").value});save("evs",evs);closeSheets();renderNgayAm();toast("Đã lưu – lặp hằng năm theo âm lịch");};
+  var cal=$("eCal").value;evs.push({name:n,type:$("eType").value,cal:cal,d:+$("eD").value,m:+$("eM").value,remind:+$("eRemind").value});save("evs",evs);closeSheets();renderNgayAm();toast("Đã lưu – lặp hằng năm theo "+(cal=="am"?"âm":"dương")+" lịch");};
+function syncCal(){var am=$("eCal").value=="am",cur=+$("eD").value||1;fillSel("eD",am?30:31);$("eD").value=Math.min(cur,am?30:31);
+  fillSel("eM",12,am?function(i){return i+" ("+THANG_AM[i-1]+")";}:null);$("eDl").textContent=am?"Ngày âm":"Ngày dương";$("eMl").textContent=am?"Tháng âm":"Tháng dương";}
+function calForType(t){return t=="Ngày giỗ"?"am":"duong";}
+$("eType").addEventListener("change",function(){var m=$("eM").value;$("eCal").value=calForType(this.value);syncCal();$("eM").value=m;});
+$("eCal").addEventListener("change",function(){var m=$("eM").value;syncCal();$("eM").value=m;});
 $("evList").onclick=function(e){var d=e.target.closest("[data-dev]");if(d){evs.splice(+d.dataset.dev,1);save("evs",evs);renderNgayAm();}};
 
 // tien ich
@@ -729,22 +744,23 @@ function showVoiceHelp(msg,canAsk){$("vHelp").style.display="block";$("vPerm").s
 async function askMic(){if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){showVoiceHelp(INSECURE_MSG,false);return false;}
   try{var st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(function(t){t.stop();});return true;}
   catch(e){showVoiceHelp("Micro đang bị chặn. Bấm biểu tượng ⓘ hoặc ổ khoá cạnh thanh địa chỉ Chrome → Quyền → Micrô → Cho phép, rồi bấm lại “Cấp quyền micro”.",true);return false;}}
-$("vPerm").onclick=async function(){if(await askMic()){$("vHelp").style.display="none";closeSheets();startVoice();}};
-$("vKb").onclick=function(){if(rec){rec.onend=null;try{rec.abort();}catch(e){}}closeSheets();openTask();$("tHint").textContent="Bấm biểu tượng micro trên bàn phím để đọc vào ô Tên việc, rồi bấm “✦ Tự nhận ngày giờ từ câu”.";$("tHint").style.display="block";};
-function startVoice(){$("vHelp").style.display="none";
+$("vPerm").onclick=async function(){if(await askMic()){$("vHelp").style.display="none";closeSheets();startVoice(voiceMode);}};
+$("vKb").onclick=function(){if(rec){rec.onend=null;try{rec.abort();}catch(e){}}closeSheets();if(voiceMode=="ev"){$("btnAddEv").onclick();$("eHint").textContent="Bấm micro trên bàn phím để đọc vào ô Tên, rồi bấm “✦ Tự nhận ngày tháng từ câu”.";$("eHint").style.display="block";return;}openTask();$("tHint").textContent="Bấm biểu tượng micro trên bàn phím để đọc vào ô Tên việc, rồi bấm “✦ Tự nhận ngày giờ từ câu”.";$("tHint").style.display="block";};
+var voiceMode="task";
+function startVoice(mode){voiceMode=(mode==="ev")?"ev":"task";$("vHelp").style.display="none";
   if(!SR){openTask();$("tHint").textContent="Trình duyệt này chưa hỗ trợ nhận giọng nói. Bấm biểu tượng micro trên bàn phím (Gboard) để đọc vào ô Tên việc, rồi bấm “Tự nhận ngày giờ”.";$("tHint").style.display="block";return;}
   if(!window.isSecureContext){$("vText").textContent="Chưa dùng được micro ở chế độ mở file này.";$("vText").classList.remove("muted");openSheet("sheetVoice");showVoiceHelp(INSECURE_MSG,false);return;}
   rec=new SR();rec.lang="vi-VN";rec.interimResults=true;rec.continuous=false;var finalText="";
-  $("vText").textContent="Đang nghe… hãy nói, ví dụ: “Họp nhà cung cấp 3 giờ chiều thứ Sáu”";$("vText").classList.add("muted");openSheet("sheetVoice");$("vPulse").classList.add("on");
+  $("vText").textContent=voiceMode=="ev"?"Đang nghe… ví dụ: “Giỗ ông nội ngày 12 tháng 3 âm lịch” hoặc “Sinh nhật mẹ rằm tháng 8”":"Đang nghe… hãy nói, ví dụ: “Họp nhà cung cấp 3 giờ chiều thứ Sáu”";$("vText").classList.add("muted");openSheet("sheetVoice");$("vPulse").classList.add("on");
   rec.onresult=function(e){var s="";for(var i=e.resultIndex;i<e.results.length;i++){s+=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=e.results[i][0].transcript;}$("vText").textContent=finalText||s;$("vText").classList.remove("muted");};
   rec.onerror=function(e){$("vPulse").classList.remove("on");
     if(e.error=="not-allowed"||e.error=="service-not-allowed"){$("vText").textContent="Chưa được cấp quyền micro.";if(!window.isSecureContext)showVoiceHelp(INSECURE_MSG,false);else showVoiceHelp("Bấm nút dưới để Chrome hỏi quyền micro.",true);}
     else if(e.error=="network"){$("vText").textContent="Nhận giọng nói cần mạng.";showVoiceHelp("Khi offline, hãy dùng micro trên bàn phím.",false);}
     else $("vText").textContent="Không nghe rõ, thử lại nhé.";};
-  rec.onend=function(){$("vPulse").classList.remove("on");var t=(finalText||$("vText").textContent||"").trim();if(finalText.trim()){closeSheets();fillTask(parseVN(t),"Nhập bằng giọng nói: “"+t+"”");}};
+  rec.onend=function(){$("vPulse").classList.remove("on");var t=(finalText||$("vText").textContent||"").trim();if(finalText.trim()){closeSheets();if(voiceMode=="ev")fillEv(parseEvent(t),t);else fillTask(parseVN(t),"Nhập bằng giọng nói: “"+t+"”");}};
   try{rec.start();}catch(err){toast("Không mở được micro");}
 }
-$("btnVoice").onclick=startVoice;$("tMic").onclick=function(){closeSheets();startVoice();};
+$("btnVoice").onclick=function(){startVoice("task");};$("tMic").onclick=function(){closeSheets();startVoice();};
 $("vStop").onclick=function(){if(rec)try{rec.stop();}catch(e){}};$("vCancel").onclick=function(){if(rec){rec.onend=null;try{rec.abort();}catch(e){}}closeSheets();};
 
 // ===== Quét vé =====
@@ -778,6 +794,33 @@ $("scanFile").onchange=async function(){var f=this.files[0];this.value="";if(!f)
   try{var bmp=await createImageBitmap(f);var r=await d.detect(bmp);if(!r.length){$("scanMsg").textContent="Không tìm thấy mã vạch/QR trong ảnh. Thử chụp rõ và gần hơn.";return;}handleCode(r[0].rawValue);}catch(e){$("scanMsg").textContent="Không đọc được ảnh này.";}};
 $("scanClose").onclick=function(){stopCam();closeSheets();};
 $("sheetBg").addEventListener("click",function(){stopCam();if(rec){rec.onend=null;try{rec.abort();}catch(e){}}});
+
+// ===== Ngày giỗ / sinh nhật bằng giọng nói =====
+var VN_UNITS=["","một","hai","ba","bốn","năm","sáu","bảy","tám","chín"];
+function vnNumWords(){var a=[];for(var n=30;n>=1;n--){var w;if(n<10)w=VN_UNITS[n];else if(n==10)w="mười";else if(n<20)w="mười "+(n==15?"lăm":VN_UNITS[n-10]);else{var t=Math.floor(n/10),u=n%10;w=VN_UNITS[t]+" mươi"+(u?" "+(u==1?"mốt":u==5?"lăm":u==4?"tư":VN_UNITS[u]):"");}a.push([w,n]);}return a;}
+var NUMS=vnNumWords();
+function numify(s){NUMS.forEach(function(p){s=s.replace(new RegExp("(ngày|mùng|mồng|tháng)\\s+"+p[0]+"(?=\\s|,|$)","g"),"$1 "+p[1]);s=s.replace(new RegExp("(^|\\s)"+p[0]+"(?=\\s+tháng)","g"),"$1"+p[1]);});return s;}
+function parseEvent(raw){
+  var text=" "+raw.normalize("NFC").replace(/\s+/g," ").trim()+" ";var low=numify(text.toLowerCase());var r={name:"",type:"",cal:"",d:0,m:0,remind:0};var m;
+  r.type=/giỗ|kỵ|kị/.test(low)?"Ngày giỗ":(/sinh nhật|thôi nôi|đầy tháng|đầy năm/.test(low)?"Sinh nhật":"Kỷ niệm");
+  if((m=low.match(/nhắc\s*(?:trước)?\s*(\d+)\s*ngày/))){r.remind=+m[1];low=low.replace(m[0]," ");}
+  var explicit="";if(/âm\s*lịch|\sâm(\s|$)|lịch âm/.test(low))explicit="am";else if(/dương\s*lịch|\sdương(\s|$)|lịch dương/.test(low))explicit="duong";
+  r.cal=explicit||(r.type=="Ngày giỗ"?"am":"duong");
+  var re=/(rằm|(?:ngày|mùng|mồng)?\s*(\d{1,2}))\s*(?:tháng\s*|\/\s*)(\d{1,2}|giêng|chạp)/;
+  m=low.match(re);
+  if(m){var d=m[1]=="rằm"?15:+m[2],mo=m[3]=="giêng"?1:(m[3]=="chạp"?12:+m[3]);if(!explicit&&/rằm|mùng|mồng|giêng|chạp/.test(m[0]))r.cal="am";r.d=d;r.m=mo;low=low.replace(m[0]," ");}
+  low=low.replace(/\s(âm lịch|lịch âm|dương lịch|lịch dương|âm|dương)(?=\s|$)/g," ");
+  var name=low.replace(/\s(vào|là|nhắc tôi|thêm|lưu)(?=\s)/g," ").replace(/^\s*(nhắc tôi|thêm|lưu)\s*/,"").replace(/\s+/g," ").replace(/^[\s,.:;-]+|[\s,.:;-]+$/g,"");
+  var orig=text.trim(),idx=orig.toLowerCase().indexOf(name);if(name&&idx>=0)name=orig.substr(idx,name.length);
+  r.name=name?name.charAt(0).toUpperCase()+name.slice(1):"";return r;}
+function fillEv(p,said){$("btnAddEv").onclick();$("eName").value=p.name||said||"";$("eType").value=p.type||"Kỷ niệm";$("eCal").value=p.cal||"am";syncCal();
+  if(p.d&&p.m){$("eD").value=Math.min(p.d,p.cal=="duong"?31:30);$("eM").value=p.m;}if(p.remind){var opt=[1,3,7].reduce(function(a,b){return Math.abs(b-p.remind)<Math.abs(a-p.remind)?b:a;});$("eRemind").value=opt;}
+  var lc=p.cal=="duong"?"dương lịch":"âm lịch";
+  $("eHint").textContent=p.d&&p.m?"Đã nhận: "+p.type+" · ngày "+p.d+" tháng "+p.m+" "+lc+". Kiểm tra lại trước khi lưu.":"Đã nhận: "+p.type+" (theo "+lc+"). Chưa nghe ra ngày tháng — bạn chọn bên dưới nhé.";
+  $("eHint").style.display="block";}
+$("btnEvVoice").onclick=function(){startVoice("ev");};
+$("eMic").onclick=function(){closeSheets();startVoice("ev");};
+$("eParse").onclick=function(){var v=$("eName").value.trim();if(!v){toast("Gõ hoặc đọc một câu vào ô Tên trước");return;}fillEv(parseEvent(v),v);};
 
 
 applyTheme();renderMonth();
