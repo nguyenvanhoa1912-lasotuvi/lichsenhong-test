@@ -164,7 +164,9 @@ label{font-size:13px;color:var(--ink2);display:block;margin:10px 0 4px}
 #toLich.fit .lunarbox .ln{font-size:clamp(30px,5vh,44px)}
 #toLich.fit .gio{padding:4px 12px 6px;font-size:12.5px;line-height:1.4}
 #toLich.fit .vidwrap,#toLich.fit .pond{flex:1 1 auto;min-height:0;border-radius:0 0 22px 22px;overflow:hidden}
-#toLich.fit .vidwrap .senvid{width:100%;height:100%;aspect-ratio:auto;object-fit:cover}
+#toLich.fit .vidwrap .senvid{width:100%;height:100%;aspect-ratio:auto;object-fit:cover;object-position:50% 0%}
+#toLich.fit .vidwrap::before{height:18px}
+#toLich.fit .vidwrap::after{height:16px}
 #toLich.fit .pond{width:100%;height:100%;object-fit:cover}
 #v-tolich .navday{margin:4px 0 6px}
 #v-tolich{padding-bottom:0}
@@ -686,7 +688,7 @@ var pondSvg=function(){var night=S.theme=="dark";
 
 function fitToLich(){var t=$("toLich");if(!t||!document.querySelector("#v-tolich.on"))return;if(window.scrollY)window.scrollTo(0,0);t.classList.add("fit");t.style.height="auto";
   var nav=document.querySelector("nav.tabs"),top=t.getBoundingClientRect().top+window.scrollY,nb=nav?nav.getBoundingClientRect().height:0;
-  var avail=window.innerHeight-top-nb-20,need=0;Array.prototype.forEach.call(t.children,function(c){if(!c.classList.contains("vidwrap")&&!c.classList.contains("pond"))need+=c.getBoundingClientRect().height;});
+  var ap=document.querySelector(".app");ap.style.paddingBottom=(nb+6)+"px";var avail=window.innerHeight-top-nb-6,need=0;Array.prototype.forEach.call(t.children,function(c){if(!c.classList.contains("vidwrap")&&!c.classList.contains("pond"))need+=c.getBoundingClientRect().height;});
   t.style.height=Math.max(avail,need+140)+"px";}
 window.addEventListener("resize",function(){fitToLich();});
 function renderToLich(){
@@ -757,7 +759,7 @@ function renderWidgets(){var l=solar2lunar(T.d,T.m,T.y);var tet=nextLunar(1,1);
   '<div class="widget" style="grid-column:span 2;min-height:0"><div style="display:flex;justify-content:space-between"><b>Tháng '+T.m+'</b><span class="muted" style="font-size:12px">Âm '+l.d+"/"+l.m+'</span></div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12px;margin-top:6px">'+mini+"</div></div>";}
 
 // ---------- nav
-function go(v){document.querySelectorAll("section.view").forEach(function(s){s.classList.toggle("on",s.id=="v-"+v);});
+function go(v){var ap0=document.querySelector(".app");if(ap0&&v!="tolich")ap0.style.paddingBottom="";document.querySelectorAll("section.view").forEach(function(s){s.classList.toggle("on",s.id=="v-"+v);});
   document.querySelectorAll("nav.tabs button").forEach(function(b){b.classList.toggle("on",b.dataset.v==v);});
   if(v=="thang")renderMonth();if(v=="tolich")renderToLich();if(v=="viec")renderTasks();if(v=="ngayam")renderNgayAm();if(v=="tienich"){renderConv();renderK();renderWidgets();}
   window.scrollTo(0,0);}
