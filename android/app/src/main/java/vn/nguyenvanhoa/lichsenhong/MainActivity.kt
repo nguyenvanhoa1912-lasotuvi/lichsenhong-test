@@ -1,0 +1,125 @@
+package vn.nguyenvanhoa.lichsenhong
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.speech.RecognizerIntent
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.webkit.WebViewAssetLoader
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import com.google.mlkit.vision.common.InputImage
+import org.json.JSONObject
+
+class MainActivity : ComponentActivity() {
+    private lateinit var web: WebView
+    private var voiceLang = "vi-VN"
+
+    private val voiceLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val text = r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: ""
+        js("window.__nativeVoice&&window.__nativeVoice(${JSONObject.quote(text)})")
+    }
+    private val imageLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri == null) { js("window.__nativeScan&&window.__nativeScan(null,'cancel')"); return@registerForActivityResult }
+        try {
+            val img = InputImage.fromFilePath(this, uri)
+            BarcodeScanning.getClient().process(img)
+                .addOnSuccessListener { list ->
+                    val raw = list.firstOrNull()?.rawValue
+                    if (raw != null) js("window.__nativeScan(${JSONObject.quote(raw)})")
+                    else js("window.__nativeScan(null,'notfound')")
+                }
+                .addOnFailureListener { js("window.__nativeScan(null,'error')") }
+        } catch (e: Exception) { js("window.__nativeScan(null,'error')") }
+    }
+    private val notifPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private var askedNotif = false
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        web = WebView(this)
+        setContentView(web)
+        ViewCompat.setOnApplyWindowInsetsListener(web) { v, insets ->
+            val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
+            v.setPadding(b.left, b.top, b.right, b.bottom); insets
+        }
+        val loader = WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
+        web.settings.apply {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            mediaPlaybackRequiresUserGesture = false
+            allowFileAccess = false
+            textZoom = 100
+        }
+        web.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
+                loader.shouldInterceptRequest(request.url)
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val u = request.url
+                if (u.host == "appassets.androidplatform.net") return false
+                try { startActivity(Intent(Intent.ACTION_VIEW, u)) } catch (_: Exception) {}
+                return true
+            }
+        }
+        web.addJavascriptInterface(Bridge(), "LSHNative")
+        if (savedInstanceState == null) web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
+        else web.restoreState(savedInstanceState)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                web.evaluateJavascript("window.__back?window.__back():false") { r ->
+                    if (r != "true") finish()
+                }
+            }
+        })
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); web.saveState(outState) }
+
+    private fun js(code: String) = runOnUiThread { web.evaluateJavascript(code, null) }
+
+    inner class Bridge {
+        @JavascriptInterface fun voice(lang: String?) = runOnUiThread {
+            voiceLang = lang ?: "vi-VN"
+            val i = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, voiceLang)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, voiceLang)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "Nói ngày giỗ, sinh nhật hoặc việc cần làm…")
+            }
+            try { voiceLauncher.launch(i) } catch (e: Exception) { js("window.__nativeVoice('')") }
+        }
+        @JavascriptInterface fun scan() = runOnUiThread {
+            GmsBarcodeScanning.getClient(this@MainActivity).startScan()
+                .addOnSuccessListener { b -> js("window.__nativeScan(${JSONObject.quote(b.rawValue ?: "")})") }
+                .addOnCanceledListener { js("window.__nativeScan(null,'cancel')") }
+                .addOnFailureListener { js("window.__nativeScan(null,'error')") }
+        }
+        @JavascriptInterface fun scanImage() = runOnUiThread { imageLauncher.launch("image/*") }
+        @JavascriptInterface fun setReminders(json: String) {
+            Reminders.save(this@MainActivity, json)
+            Reminders.scheduleAll(this@MainActivity)
+            if (!askedNotif && json.length > 4 && Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                askedNotif = true
+                runOnUiThread { notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) }
+            }
+        }
+        @JavascriptInterface fun platform(): String = "android"
+    }
+}

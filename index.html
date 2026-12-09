@@ -476,7 +476,7 @@ var D={
 "Đang nghe… hãy nói, ví dụ: “Họp nhà cung cấp 3 giờ chiều thứ Sáu”":"Listening… voice input understands Vietnamese, e.g. “Họp nhà cung cấp 3 giờ chiều thứ Sáu”",
 "Đang nghe… ví dụ: “Giỗ ông nội ngày 12 tháng 3 âm lịch” hoặc “Sinh nhật mẹ rằm tháng 8”":"Listening… voice input understands Vietnamese, e.g. “Giỗ ông nội ngày 12 tháng 3 âm lịch”",
 "Đang mở trình nhận giọng nói…":"Opening speech recognition…","Đang mở bộ quét…":"Opening scanner…","Đã lên lịch nhắc":"Reminders scheduled",
-"Lịch Sen Hồng":"Lotus Calendar","Trình duyệt này chưa có bộ đọc mã vạch. Hãy mở file bằng Chrome trên Android để quét. App Android thật sẽ dùng bộ quét riêng.":"This browser has no barcode reader. Open it in Chrome on Android to scan.","LOTUS CALENDAR":"LỊCH SEN HỒNG"
+"Lịch Sen Hồng":"Lotus Calendar","Dữ liệu lưu ngay trên máy này (không cần mạng). Nhắc ngày giỗ, sinh nhật và việc cần làm hiện thành thông báo của điện thoại.":"Data is stored on this device (no internet needed). Anniversary, birthday and task reminders appear as phone notifications.","Widget màn hình chính sẽ có ở bản cập nhật sau.":"Home-screen widgets will come in a later update.","Trình duyệt này chưa có bộ đọc mã vạch. Hãy mở file bằng Chrome trên Android để quét. App Android thật sẽ dùng bộ quét riêng.":"This browser has no barcode reader. Open it in Chrome on Android to scan.","LOTUS CALENDAR":"LỊCH SEN HỒNG"
 };
 for(var k in HOL)D[k]=HOL[k];for(var w in WD)D[w]=WD[w];for(var s in WDS)D[s]=WDS[s];
 for(var t in TK)D[t]=t+" ("+TK[t]+")";
@@ -573,7 +573,7 @@ var THANG_AM=["Giêng","Hai","Ba","Tư","Năm","Sáu","Bảy","Tám","Chín","M�
 // --- luu tru an toan
 var mem={};
 function load(k,def){try{var v=localStorage.getItem("lsh_"+k);return v?JSON.parse(v):(mem[k]!==undefined?mem[k]:def);}catch(e){return mem[k]!==undefined?mem[k]:def;}}
-function save(k,v){mem[k]=v;try{localStorage.setItem("lsh_"+k,JSON.stringify(v));}catch(e){}}
+function save(k,v){mem[k]=v;try{localStorage.setItem("lsh_"+k,JSON.stringify(v));}catch(e){}if((k=="tasks"||k=="evs")&&window.__syncReminders)setTimeout(window.__syncReminders,0);}
 
 var S={theme:load("theme3","sm"),week:load("week",1),gio:load("gio",1),art:load("art3","month")};
 var tasks=load("tasks",[]);var evs=load("evs",[]);
@@ -799,6 +799,22 @@ document.querySelectorAll("#setArt button").forEach(function(b){b.onclick=functi
 document.querySelectorAll("#setLang button").forEach(function(b){b.onclick=function(){if(b.dataset.l==window.LSH_LANG)return;save("lang",b.dataset.l);location.reload();};});
 $("btnReset").onclick=function(){tasks=[];evs=[];save("tasks",tasks);save("evs",evs);closeSheets();refresh();toast("Đã xoá dữ liệu thử");};
 function refresh(){var on=document.querySelector("section.view.on").id.slice(2);go(on);}
+// nhac nho cho app Android
+window.__syncReminders=function(){if(!window.LSHNative||!LSHNative.setReminders)return;var EN=window.LSH_LANG=="en",out=[],now=Date.now();
+  function at(o,h,mi){return new Date(o.y,o.m-1,o.d,h,mi,0).getTime();}
+  function push(id,when,title,body){if(when>now+30000&&when<now+400*864e5)out.push({id:id,at:when,title:title,body:body});}
+  evs.forEach(function(e,i){var n=nextEvent(e);if(!n)return;var ds=n.d+"/"+n.m+"/"+n.y,tp=EN&&window.LSH_T?LSH_T(e.type):e.type;
+    var pre=fromJd(jdOf(n)-(e.remind||1));
+    push("e"+i+"p",at(pre,8,0),(EN?"Coming up: ":"Sắp đến: ")+e.name,tp+" · "+ds+(EN?" ("+(e.remind||1)+" day(s) left)":" (còn "+(e.remind||1)+" ngày)"));
+    push("e"+i+"d",at(n,7,0),(EN?"Today: ":"Hôm nay: ")+e.name,tp+" · "+ds);});
+  tasks.forEach(function(t,i){if(t.done||!t.date)return;var p=t.date.split("-"),o={y:+p[0],m:+p[1],d:+p[2]};var h=7,mi=30;
+    if(t.time){var q=t.time.split(":");h=+q[0];mi=+q[1];}
+    push("t"+i,at(o,h,mi),t.title,(t.time?t.time+" · ":"")+(EN&&window.LSH_T?LSH_T(t.tag):t.tag)+(t.note?" · "+t.note.slice(0,80):""));});
+  out.sort(function(a,b){return a.at-b.at;});try{LSHNative.setReminders(JSON.stringify(out.slice(0,60)));}catch(e){}};
+window.__back=function(){var open=document.querySelector(".sheet.on");if(open){var c=open.querySelector("#scanClose,#vCancel,[data-close]");if(c)c.click();else closeSheets();return true;}
+  var cur=document.querySelector("section.view.on");if(cur&&cur.id!="v-thang"){document.querySelector('nav.tabs button[data-v="thang"]').click();return true;}return false;};
+setTimeout(function(){window.__syncReminders();},800);
+
 
 // ===== Nhận ngày giờ tiếng Việt từ câu nói / câu gõ =====
 var NUMW={"mười hai":12,"mười một":11,"mười":10,"một":1,"hai":2,"ba":3,"bốn":4,"tư":4,"năm":5,"sáu":6,"bảy":7,"tám":8,"chín":9};
@@ -925,6 +941,22 @@ function fillEv(p,said){$("btnAddEv").onclick();$("eName").value=p.name||said||"
 $("btnEvVoice").onclick=function(){startVoice("ev");};
 $("eMic").onclick=function(){closeSheets();startVoice("ev");};
 $("eParse").onclick=function(){var v=$("eName").value.trim();if(!v){toast("Gõ hoặc đọc một câu vào ô Tên trước");return;}fillEv(parseEvent(v),v);};
+
+// ===== Cầu nối app Android (chỉ chạy khi mở trong app cài đặt) =====
+if(window.LSHNative){
+  var NV=window.LSHNative;
+  startVoice=function(mode){voiceMode=(mode==="ev")?"ev":"task";try{NV.voice(window.LSH_LANG=="en"?"vi-VN":"vi-VN");}catch(e){toast("Không mở được micro");}};
+  window.__nativeVoice=function(t){t=(t||"").trim();if(!t){toast("Không nghe rõ, thử lại nhé.");return;}t=t.normalize("NFC");closeSheets();
+    if(voiceMode=="ev")fillEv(parseEvent(t),t);else fillTask(parseVN(t),"Nhập bằng giọng nói: “"+t+"”");};
+  $("btnScan").onclick=function(){$("scanMsg").textContent="Đưa mã vạch trên thẻ lên máy bay (hoặc mã QR trên vé) vào khung, hoặc chọn ảnh chụp màn hình vé.";$("scanPerm").style.display="none";openSheet("sheetScan");};
+  $("scanCam").onclick=function(){try{NV.scan();}catch(e){toast("Không đọc được ảnh này.");}};
+  $("scanPick").onclick=function(){try{NV.scanImage();}catch(e){toast("Không đọc được ảnh này.");}};
+  window.__nativeScan=function(raw,err){if(raw){handleCode(raw);return;}
+    if(err=="notfound")$("scanMsg").textContent="Không tìm thấy mã vạch/QR trong ảnh. Thử chụp rõ và gần hơn.";else if(err&&err!="cancel")$("scanMsg").textContent="Không đọc được ảnh này.";};
+}
+if(window.LSHNative){document.querySelectorAll("p.muted").forEach(function(p){
+  if(/Bản thử – chưa có đồng bộ/.test(p.textContent))p.textContent="Dữ liệu lưu ngay trên máy này (không cần mạng). Nhắc ngày giỗ, sinh nhật và việc cần làm hiện thành thông báo của điện thoại.";
+  else if(/Widget thật và thông báo nhắc/.test(p.textContent))p.textContent="Widget màn hình chính sẽ có ở bản cập nhật sau.";});}
 
 
 applyTheme();renderMonth();
