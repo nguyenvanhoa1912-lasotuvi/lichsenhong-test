@@ -957,6 +957,12 @@ if(window.LSHNative){
 if(window.LSHNative){document.querySelectorAll("p.muted").forEach(function(p){
   if(/Bản thử – chưa có đồng bộ/.test(p.textContent))p.textContent="Dữ liệu lưu ngay trên máy này (không cần mạng). Nhắc ngày giỗ, sinh nhật và việc cần làm hiện thành thông báo của điện thoại.";
   else if(/Widget thật và thông báo nhắc/.test(p.textContent))p.textContent="Widget màn hình chính sẽ có ở bản cập nhật sau.";});}
+if(window.LSHNative&&LSHNative.setBars){
+  var __hex=function(sel){var c=getComputedStyle(document.querySelector(sel)).backgroundColor.match(/[\d.]+/g)||[255,255,255,1];var a=c[3]===undefined?1:+c[3];
+    var ch=[0,1,2].map(function(i){var v=Math.round(+c[i]*a+255*(1-a));return ("0"+v.toString(16)).slice(-2);});return {h:"#"+ch.join(""),l:(0.299*parseInt(ch[0],16)+0.587*parseInt(ch[1],16)+0.114*parseInt(ch[2],16))};};
+  var __syncBars=function(){try{var t=__hex("header.top"),b=__hex("nav.tabs");LSHNative.setBars(t.h,b.h,t.l>140,b.l>140);}catch(e){}};
+  setTimeout(__syncBars,50);document.querySelectorAll("#setTheme button").forEach(function(b){b.addEventListener("click",function(){setTimeout(__syncBars,50);});});
+}
 
 
 applyTheme();renderMonth();

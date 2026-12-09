@@ -7,6 +7,9 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.widget.FrameLayout
 import android.speech.RecognizerIntent
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -19,6 +22,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
@@ -53,10 +58,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         web = WebView(this)
-        setContentView(web)
-        ViewCompat.setOnApplyWindowInsetsListener(web) { v, insets ->
-            val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
-            v.setPadding(b.left, b.top, b.right, b.bottom); insets
+        root = FrameLayout(this)
+        root.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        setContentView(root)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        paintBars("#FFEFF4", "#FFFFFF", true, true)
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val b = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            v.setPadding(b.left, b.top, b.right, maxOf(b.bottom, ime.bottom))
+            WindowInsetsCompat.CONSUMED
         }
         val loader = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this)).build()
@@ -91,6 +102,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); web.saveState(outState) }
 
+    private lateinit var root: FrameLayout
+    private fun paintBars(top: String, bottom: String, lightTop: Boolean, lightBottom: Boolean) {
+        val t = Color.parseColor(top); val b = Color.parseColor(bottom)
+        root.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(t, t, b, b))
+        val c = WindowInsetsControllerCompat(window, root)
+        c.isAppearanceLightStatusBars = lightTop
+        c.isAppearanceLightNavigationBars = lightBottom
+        @Suppress("DEPRECATION") if (Build.VERSION.SDK_INT < 35) { window.statusBarColor = Color.TRANSPARENT; window.navigationBarColor = Color.TRANSPARENT }
+    }
+
     private fun js(code: String) = runOnUiThread { web.evaluateJavascript(code, null) }
 
     inner class Bridge {
@@ -119,6 +140,9 @@ class MainActivity : ComponentActivity() {
                 askedNotif = true
                 runOnUiThread { notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) }
             }
+        }
+        @JavascriptInterface fun setBars(top: String, bottom: String, lightTop: Boolean, lightBottom: Boolean) = runOnUiThread {
+            try { paintBars(top, bottom, lightTop, lightBottom) } catch (_: Exception) {}
         }
         @JavascriptInterface fun platform(): String = "android"
     }
