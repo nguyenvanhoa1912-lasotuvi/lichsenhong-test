@@ -437,7 +437,7 @@ nav.tabs button.on{color:var(--sen);font-weight:700}
 // ===== Ngôn ngữ / Language (vi | en) =====
 (function(){
 var L=null;try{L=JSON.parse(localStorage.getItem("lsh_lang"));}catch(e){}
-if(L!=="vi"&&L!=="en")L=/^vi/i.test(navigator.language||"vi")?"vi":"en";
+if(L!=="vi"&&L!=="en")L="vi";
 window.LSH_LANG=L;document.documentElement.lang=L;
 if(L!=="en")return;
 var WD={"Chủ nhật":"Sunday","Thứ Hai":"Monday","Thứ Ba":"Tuesday","Thứ Tư":"Wednesday","Thứ Năm":"Thursday","Thứ Sáu":"Friday","Thứ Bảy":"Saturday"};
