@@ -442,7 +442,9 @@ nav.tabs button.on{color:var(--sen);font-weight:700}
   <label>Tờ lịch hiển thị giờ hoàng đạo</label>
   <div class="seg" id="setGio"><button data-g="1">Có</button><button data-g="0">Không</button></div>
   <label>Ngôn ngữ · Language</label>
-  <div class="seg" id="setLang"><button data-l="vi">Tiếng Việt</button><button data-l="en">English</button></div>
+  <div class="seg" id="setLang"><button data-l="vi">Tiếng Việt</button><button data-l="en">English</button><button data-l="fr">Français</button></div>
+  <label id="hregL">Ngày lễ theo</label>
+  <div class="seg" id="setHreg"><button data-h="us">🇺🇸 Mỹ</button><button data-h="uk">🇬🇧 Anh</button></div>
   <p class="muted" style="font-size:12px;margin-top:14px">Dữ liệu lưu ngay trên máy này (không cần mạng). Bản thử – chưa có đồng bộ Google Calendar và thông báo nhắc.</p>
   <button class="ghost" style="width:100%;margin-top:6px" id="btnReset">Xoá dữ liệu thử</button>
   <div style="margin-top:12px"><button class="primary" style="width:100%" data-close>Xong</button></div>
@@ -450,19 +452,22 @@ nav.tabs button.on{color:var(--sen);font-weight:700}
 <div class="toast" id="toast"></div>
 
 <script>
-// ===== Ngôn ngữ / Language (vi | en) =====
+// ===== Ngôn ngữ / Language (vi | en | fr) =====
 (function(){
 var L=null;try{L=JSON.parse(localStorage.getItem("lsh_lang"));}catch(e){}
-if(L!=="vi"&&L!=="en")L="vi";
+if(L!=="vi"&&L!=="en"&&L!=="fr")L="vi";
 window.LSH_LANG=L;document.documentElement.lang=L;
-if(L!=="en")return;
-var WD={"Chủ nhật":"Sunday","Thứ Hai":"Monday","Thứ Ba":"Tuesday","Thứ Tư":"Wednesday","Thứ Năm":"Thursday","Thứ Sáu":"Friday","Thứ Bảy":"Saturday"};
-var WDS={"CN":"Sun","T2":"Mon","T3":"Tue","T4":"Wed","T5":"Thu","T6":"Fri","T7":"Sat"};
-var MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
-var LM={"Giêng":1,"Hai":2,"Ba":3,"Tư":4,"Năm":5,"Sáu":6,"Bảy":7,"Tám":8,"Chín":9,"Mười":10,"Mười Một":11,"Chạp":12};
-var TK={"Xuân phân":"Spring Equinox","Thanh minh":"Pure Brightness","Cốc vũ":"Grain Rain","Lập hạ":"Start of Summer","Tiểu mãn":"Grain Buds","Mang chủng":"Grain in Ear","Hạ chí":"Summer Solstice","Tiểu thử":"Minor Heat","Đại thử":"Major Heat","Lập thu":"Start of Autumn","Xử thử":"End of Heat","Bạch lộ":"White Dew","Thu phân":"Autumn Equinox","Hàn lộ":"Cold Dew","Sương giáng":"Frost's Descent","Lập đông":"Start of Winter","Tiểu tuyết":"Minor Snow","Đại tuyết":"Major Snow","Đông chí":"Winter Solstice","Tiểu hàn":"Minor Cold","Đại hàn":"Major Cold","Lập xuân":"Start of Spring","Vũ thủy":"Rain Water","Kinh trập":"Awakening of Insects"};
-var HOL={"Tết Dương lịch":"New Year's Day","Lễ Tình nhân":"Valentine's Day","Thành lập Đảng":"Communist Party Founding Day","Quốc tế Phụ nữ":"International Women's Day","Giải phóng miền Nam":"Reunification Day","Quốc tế Lao động":"International Labour Day","Quốc tế Thiếu nhi":"International Children's Day","Thương binh Liệt sĩ":"War Invalids and Martyrs Day","Quốc khánh":"National Day","Phụ nữ Việt Nam":"Vietnamese Women's Day","Nhà giáo Việt Nam":"Vietnamese Teachers' Day","Quân đội Nhân dân":"People's Army Day","Giáng sinh":"Christmas","Giao thừa":"Lunar New Year's Eve","Tết Nguyên Đán":"Lunar New Year (Tết)","Mùng 2 Tết":"Tết – Day 2","Mùng 3 Tết":"Tết – Day 3","Rằm tháng Giêng":"First Full Moon Festival","Giỗ Tổ Hùng Vương":"Hùng Kings' Commemoration","Lễ Phật Đản":"Vesak (Buddha's Birthday)","Tết Đoan Ngọ":"Đoan Ngọ Festival","Lễ Vu Lan":"Vu Lan Festival","Tết Trung Thu":"Mid-Autumn Festival","Ông Công Ông Táo":"Kitchen Gods' Day"};
-var D={
+if(L==="vi")return;
+var EN={},FR={};
+EN.WD={"Chủ nhật":"Sunday","Thứ Hai":"Monday","Thứ Ba":"Tuesday","Thứ Tư":"Wednesday","Thứ Năm":"Thursday","Thứ Sáu":"Friday","Thứ Bảy":"Saturday"};
+EN.WDS={"CN":"Sun","T2":"Mon","T3":"Tue","T4":"Wed","T5":"Thu","T6":"Fri","T7":"Sat"};
+EN.MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
+FR.WD={"Chủ nhật":"Dimanche","Thứ Hai":"Lundi","Thứ Ba":"Mardi","Thứ Tư":"Mercredi","Thứ Năm":"Jeudi","Thứ Sáu":"Vendredi","Thứ Bảy":"Samedi"};
+FR.WDS={"CN":"dim.","T2":"lun.","T3":"mar.","T4":"mer.","T5":"jeu.","T6":"ven.","T7":"sam."};
+FR.MON=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+EN.TK={"Xuân phân":"Spring Equinox","Thanh minh":"Pure Brightness","Cốc vũ":"Grain Rain","Lập hạ":"Start of Summer","Tiểu mãn":"Grain Buds","Mang chủng":"Grain in Ear","Hạ chí":"Summer Solstice","Tiểu thử":"Minor Heat","Đại thử":"Major Heat","Lập thu":"Start of Autumn","Xử thử":"End of Heat","Bạch lộ":"White Dew","Thu phân":"Autumn Equinox","Hàn lộ":"Cold Dew","Sương giáng":"Frost's Descent","Lập đông":"Start of Winter","Tiểu tuyết":"Minor Snow","Đại tuyết":"Major Snow","Đông chí":"Winter Solstice","Tiểu hàn":"Minor Cold","Đại hàn":"Major Cold","Lập xuân":"Start of Spring","Vũ thủy":"Rain Water","Kinh trập":"Awakening of Insects"};
+EN.HOL={"Tết Dương lịch":"New Year's Day","Lễ Tình nhân":"Valentine's Day","Thành lập Đảng":"Communist Party Founding Day","Quốc tế Phụ nữ":"International Women's Day","Giải phóng miền Nam":"Reunification Day","Quốc tế Lao động":"International Labour Day","Quốc tế Thiếu nhi":"International Children's Day","Thương binh Liệt sĩ":"War Invalids and Martyrs Day","Quốc khánh":"National Day","Phụ nữ Việt Nam":"Vietnamese Women's Day","Nhà giáo Việt Nam":"Vietnamese Teachers' Day","Quân đội Nhân dân":"People's Army Day","Giáng sinh":"Christmas","Giao thừa":"Lunar New Year's Eve","Tết Nguyên Đán":"Lunar New Year (Tết)","Mùng 2 Tết":"Tết – Day 2","Mùng 3 Tết":"Tết – Day 3","Rằm tháng Giêng":"First Full Moon Festival","Giỗ Tổ Hùng Vương":"Hùng Kings' Commemoration","Lễ Phật Đản":"Vesak (Buddha's Birthday)","Tết Đoan Ngọ":"Đoan Ngọ Festival","Lễ Vu Lan":"Vu Lan Festival","Tết Trung Thu":"Mid-Autumn Festival","Ông Công Ông Táo":"Kitchen Gods' Day"};
+EN.D={
 "Tháng":"Month","Tờ lịch":"Daily","Việc":"Tasks","Ngày âm":"Events","Tiện ích":"Tools",
 "Về hôm nay":"Back to today","Hôm nay":"Today","+ Thêm":"+ Add","+ Việc ngày này":"+ Task on this day","Xem tờ lịch":"View daily page",
 "Việc cần làm":"To-do","Ngày giỗ · sinh nhật":"Anniversaries · birthdays","Lễ sắp tới":"Upcoming holidays",
@@ -494,37 +499,53 @@ var D={
 "Đang mở trình nhận giọng nói…":"Opening speech recognition…","Đang mở bộ quét…":"Opening scanner…","Đã lên lịch nhắc":"Reminders scheduled",
 "Lịch Sen Hồng":"Lotus Calendar","Thông báo nhắc":"Reminder alerts","🔔 Thử chuông":"🔔 Test bell","Âm báo":"Sound settings","Thông báo của app đang tắt – bấm “Âm báo” để bật":"App notifications are off – tap “Sound settings” to turn them on","Hãy cho phép thông báo rồi bấm thử lại":"Allow notifications, then try again","Dữ liệu lưu ngay trên máy này (không cần mạng). Nhắc ngày giỗ, sinh nhật và việc cần làm hiện thành thông báo của điện thoại.":"Data is stored on this device (no internet needed). Anniversary, birthday and task reminders appear as phone notifications.","Widget màn hình chính sẽ có ở bản cập nhật sau.":"Home-screen widgets will come in a later update.","Trình duyệt này chưa có bộ đọc mã vạch. Hãy mở file bằng Chrome trên Android để quét. App Android thật sẽ dùng bộ quét riêng.":"This browser has no barcode reader. Open it in Chrome on Android to scan.","LOTUS CALENDAR":"LỊCH SEN HỒNG"
 };
-for(var k in HOL)D[k]=HOL[k];for(var w in WD)D[w]=WD[w];for(var s in WDS)D[s]=WDS[s];
+FR.TK={"Xuân phân": "Équinoxe de printemps", "Thanh minh": "Clarté pure", "Cốc vũ": "Pluie des grains", "Lập hạ": "Début de l'été", "Tiểu mãn": "Petite plénitude", "Mang chủng": "Grain en épi", "Hạ chí": "Solstice d'été", "Tiểu thử": "Petite chaleur", "Đại thử": "Grande chaleur", "Lập thu": "Début de l'automne", "Xử thử": "Fin de la chaleur", "Bạch lộ": "Rosée blanche", "Thu phân": "Équinoxe d'automne", "Hàn lộ": "Rosée froide", "Sương giáng": "Descente du givre", "Lập đông": "Début de l'hiver", "Tiểu tuyết": "Petite neige", "Đại tuyết": "Grande neige", "Đông chí": "Solstice d'hiver", "Tiểu hàn": "Petit froid", "Đại hàn": "Grand froid", "Lập xuân": "Début du printemps", "Vũ thủy": "Eau de pluie", "Kinh trập": "Réveil des insectes"};
+FR.HOL={"Giao thừa": "Réveillon du Nouvel An lunaire", "Tết Nguyên Đán": "Nouvel An lunaire (Tết)", "Mùng 2 Tết": "Tết – 2e jour", "Mùng 3 Tết": "Tết – 3e jour", "Rằm tháng Giêng": "Fête de la première pleine lune", "Giỗ Tổ Hùng Vương": "Commémoration des rois Hùng", "Lễ Phật Đản": "Vesak (naissance du Bouddha)", "Tết Đoan Ngọ": "Fête de Đoan Ngọ", "Lễ Vu Lan": "Fête de Vu Lan", "Tết Trung Thu": "Fête de la mi-automne", "Ông Công Ông Táo": "Fête des génies du foyer"};
+FR.D={"Tháng": "Mois", "Tờ lịch": "Jour", "Việc": "Tâches", "Ngày âm": "Événements", "Tiện ích": "Outils", "Về hôm nay": "Revenir à aujourd'hui", "Hôm nay": "Aujourd'hui", "+ Thêm": "+ Ajouter", "+ Việc ngày này": "+ Tâche ce jour", "Xem tờ lịch": "Voir la page du jour", "Việc cần làm": "À faire", "Ngày giỗ · sinh nhật": "Anniversaires · commémorations", "Lễ sắp tới": "Fêtes à venir", "Đổi ngày âm – dương": "Convertisseur lunaire – solaire", "Dương → Âm": "Solaire → Lunaire", "Âm → Dương": "Lunaire → Solaire", "Ngày dương": "Jour solaire", "Tháng dương": "Mois solaire", "Tháng âm": "Mois lunaire", "Năm": "Année", "Tháng nhuận": "Mois intercalaire", "Tính khoảng cách ngày": "Jours entre deux dates", "Từ ngày": "Du", "Đến ngày": "Au", "Widget mẫu (màn hình chính)": "Aperçu du widget (écran d'accueil)", "Đây là bản xem trước để chốt giao diện. Widget thật và thông báo nhắc sẽ có ở bản app cài đặt.": "Aperçu pour valider le design. Les vrais widgets et rappels arrivent avec l'application installée.", "Thêm việc": "Ajouter une tâche", "Tên việc": "Tâche", "Ngày": "Date", "Giờ": "Heure", "Lặp lại": "Répétition", "Không lặp": "Aucune", "Hằng ngày": "Chaque jour", "Hằng tuần": "Chaque semaine", "Hằng tháng": "Chaque mois", "Hằng tháng (dương)": "Chaque mois (solaire)", "Mùng 1 & Rằm": "1er et 15 (lunaire)", "Mùng 1 & Rằm (âm)": "1er et 15 (lunaire)", "Nhãn": "Étiquette", "Công việc": "Travail", "Gia đình": "Famille", "Cá nhân": "Personnel", "Ghi chú": "Notes", "Tuỳ chọn": "Facultatif", "Huỷ": "Annuler", "Lưu": "Enregistrer", "Xong": "Terminé", "Đóng": "Fermer", "✦ Tự nhận ngày giờ từ câu": "✦ Détecter date et heure", "✦ Tự nhận ngày tháng từ câu": "✦ Détecter la date", "Nói việc cần làm": "Dictez votre tâche", "Cấp quyền micro": "Autoriser le micro", "Dùng micro trên bàn phím thay thế": "Utiliser le micro du clavier", "Quét vé": "Scanner un billet", "Chọn ảnh vé": "Choisir une photo du billet", "Mở camera": "Ouvrir la caméra", "Cấp quyền camera": "Autoriser la caméra", "Thêm ngày lặp hằng năm": "Ajouter une date annuelle", "Tên": "Nom", "Loại": "Type", "Theo lịch": "Calendrier", "Âm lịch": "Lunaire", "Dương lịch": "Solaire", "Ngày giỗ": "Anniversaire de décès", "Sinh nhật": "Anniversaire", "Kỷ niệm": "Commémoration", "Nhắc trước": "Rappel avant", "Cài đặt": "Réglages", "Giao diện": "Thème", "Sớm mai": "Matin", "Thủy mặc": "Lavis", "Ao sen đêm": "Étang de nuit", "Tuần bắt đầu": "La semaine commence le", "Tranh tờ lịch": "Image du jour", "Sen theo tháng": "Lotus du mois", "Sen thủy mặc": "Lotus au lavis", "Ao sen vẽ": "Étang dessiné", "Tờ lịch hiển thị giờ hoàng đạo": "Afficher les heures fastes (giờ hoàng đạo)", "Có": "Oui", "Không": "Non", "Dữ liệu lưu ngay trên máy này (không cần mạng). Bản thử – chưa có đồng bộ Google Calendar và thông báo nhắc.": "Données stockées sur cet appareil (sans internet). Version test – pas encore de synchronisation Google Agenda.", "Xoá dữ liệu thử": "Effacer les données de test", "Đã xoá dữ liệu thử": "Données de test effacées", "Ngôn ngữ · Language": "Langue · Ngôn ngữ", "Giờ hoàng đạo:": "Heures fastes :", "Đếm ngược": "Compte à rebours", "ngày": "jours", "ngày đến Tết": "jours avant le Tết", "Quá hạn": "En retard", "Sắp tới": "À venir", "Đã xong": "Terminé", "Không hạn": "Sans date", "Cả ngày": "Toute la journée", "Rằm": "Pleine lune", "Xoá": "Supprimer", "Xoá việc": "Supprimer la tâche", "Đánh dấu xong": "Marquer comme fait", "Đọc bằng giọng nói": "Dicter", "Ngày trước": "Jour précédent", "Ngày sau": "Jour suivant", "Tháng trước": "Mois précédent", "Tháng sau": "Mois suivant", "Thêm việc bằng giọng nói": "Ajouter une tâche à la voix", "Thêm ngày giỗ, sinh nhật bằng giọng nói": "Ajouter un anniversaire à la voix", "Ví dụ: Họp nhà cung cấp 3 giờ chiều thứ Sáu": "ex. Họp nhà cung cấp 3 giờ chiều thứ Sáu", "Ví dụ: Giỗ ông nội ngày 12 tháng 3 âm lịch": "ex. Giỗ ông nội ngày 12 tháng 3 âm lịch", "Đã thêm việc": "Tâche ajoutée", "Nhập tên việc": "Saisissez une tâche", "Nhập tên": "Saisissez un nom", "Nhập năm": "Saisissez une année", "Chọn ngày dương": "Choisissez une date solaire", "Đã lưu – lặp hằng năm theo âm lịch": "Enregistré – chaque année (lunaire)", "Đã lưu – lặp hằng năm theo dương lịch": "Enregistré – chaque année (solaire)", "Chưa nhận ra ngày giờ — bạn chọn thủ công nhé.": "Aucune date/heure détectée — choisissez-la manuellement.", "Gõ hoặc đọc một câu vào ô Tên việc trước": "Saisissez ou dictez d'abord une phrase dans Tâche", "Gõ hoặc đọc một câu vào ô Tên trước": "Saisissez ou dictez d'abord une phrase dans Nom", "Không nghe rõ, thử lại nhé.": "Je n'ai pas bien entendu, réessayez.", "Chưa được cấp quyền micro.": "Micro non autorisé.", "Không mở được micro": "Impossible d'ouvrir le micro", "Nhận giọng nói cần mạng.": "La reconnaissance vocale nécessite internet.", "Khi offline, hãy dùng micro trên bàn phím.": "Hors ligne, utilisez le micro du clavier.", "Không tìm thấy mã vạch/QR trong ảnh. Thử chụp rõ và gần hơn.": "Aucun code-barres/QR trouvé. Essayez une photo plus nette et plus proche.", "Không đọc được ảnh này.": "Impossible de lire cette image.", "Sự kiện từ mã QR": "Événement depuis un QR code", "Đưa mã vạch trên thẻ lên máy bay (hoặc mã QR trên vé) vào khung, hoặc chọn ảnh chụp màn hình vé.": "Visez le code-barres de la carte d'embarquement (ou le QR du billet), ou choisissez une capture du billet.", "Đang nghe… hãy nói, ví dụ: “Họp nhà cung cấp 3 giờ chiều thứ Sáu”": "À l'écoute… la saisie vocale comprend le vietnamien, ex. « Họp nhà cung cấp 3 giờ chiều thứ Sáu »", "Đang nghe… ví dụ: “Giỗ ông nội ngày 12 tháng 3 âm lịch” hoặc “Sinh nhật mẹ rằm tháng 8”": "À l'écoute… la saisie vocale comprend le vietnamien, ex. « Giỗ ông nội ngày 12 tháng 3 âm lịch »", "Đang mở trình nhận giọng nói…": "Ouverture de la reconnaissance vocale…", "Đang mở bộ quét…": "Ouverture du scanner…", "Đã lên lịch nhắc": "Rappels programmés", "Lịch Sen Hồng": "Lotus Calendar", "Thông báo nhắc": "Alertes de rappel", "🔔 Thử chuông": "🔔 Tester la cloche", "Âm báo": "Réglages du son", "Thông báo của app đang tắt – bấm “Âm báo” để bật": "Les notifications sont désactivées – touchez « Réglages du son »", "Hãy cho phép thông báo rồi bấm thử lại": "Autorisez les notifications puis réessayez", "Dữ liệu lưu ngay trên máy này (không cần mạng). Nhắc ngày giỗ, sinh nhật và việc cần làm hiện thành thông báo của điện thoại.": "Données stockées sur cet appareil (sans internet). Les rappels d'anniversaires et de tâches s'affichent en notifications.", "Widget màn hình chính sẽ có ở bản cập nhật sau.": "Les widgets d'écran d'accueil arriveront dans une prochaine mise à jour.", "Trình duyệt này chưa có bộ đọc mã vạch. Hãy mở file bằng Chrome trên Android để quét. App Android thật sẽ dùng bộ quét riêng.": "Ce navigateur n'a pas de lecteur de codes-barres. Ouvrez-le dans Chrome sur Android.", "LOTUS CALENDAR": "LỊCH SEN HỒNG", "Ngày lễ theo": "Fêtes de", "🇺🇸 Mỹ": "🇺🇸 États-Unis", "🇬🇧 Anh": "🇬🇧 Royaume-Uni"};
+EN.D["Ngày lễ theo"]="Holidays";EN.D["🇺🇸 Mỹ"]="🇺🇸 US";EN.D["🇬🇧 Anh"]="🇬🇧 UK";
+function pl(n,u){return n+" "+u+(+n==1?"":"s");}
+EN.w={lunar:"Lunar",solar:"Solar",lunarL:"lunar",solarL:"solar",day:"day",Day:"Day",month:"month",Month:"Month",months:"months",year:"year",leap:"leap",Leap:"Leap",
+  until:"Until Tết ",tet1:"Tết Day 1: ",detected:"Detected: ",check:". Please check before saving.",nodate:"No date heard — please pick below.",voice:"Voice input: ",done:"Done · next: ",colon:": ",
+  remind:function(n){return "remind "+pl(n,"day")+" before";},inN:function(n){return "in "+pl(n,"day");},nd:function(n){return pl(n,"day");},nw:function(n){return pl(n,"week");},
+  dm:function(d,mo,c){return " · day "+d+" month "+mo+" ("+c+")";},head:function(m,y){return EN.MON[m-1].toUpperCase()+" "+y;},title:function(m,y){return EN.MON[m-1]+(y?" "+y:"");}};
+function plf(n,u){return n+" "+u+(+n>1?"s":"");}
+FR.w={lunar:"Lunaire",solar:"Solaire",lunarL:"lunaire",solarL:"solaire",day:"jour",Day:"Jour",month:"mois",Month:"Mois",months:"mois",year:"année",leap:"intercalaire",Leap:"Interc.",
+  until:"Avant le Tết ",tet1:"1er jour du Tết : ",detected:"Détecté : ",check:". Vérifiez avant d'enregistrer.",nodate:"Aucune date entendue — choisissez ci-dessous.",voice:"Saisie vocale : ",done:"Terminé · prochaine : ",colon:" : ",
+  remind:function(n){return "rappel "+plf(n,"jour")+" avant";},inN:function(n){return "dans "+plf(n,"jour");},nd:function(n){return plf(n,"jour");},nw:function(n){return plf(n,"semaine");},
+  dm:function(d,mo,c){return " · jour "+d+" mois "+mo+" ("+c+")";},head:function(m,y){return FR.MON[m-1].toUpperCase()+" "+y;},title:function(m,y){var s=FR.MON[m-1];return s.charAt(0).toUpperCase()+s.slice(1)+(y?" "+y:"");}};
+var P=L==="fr"?FR:EN,D=P.D,W=P.w,TK=P.TK,WD=P.WD,WDS=P.WDS;
+var LM={"Giêng":1,"Hai":2,"Ba":3,"Tư":4,"Năm":5,"Sáu":6,"Bảy":7,"Tám":8,"Chín":9,"Mười":10,"Mười Một":11,"Chạp":12};
+for(var k in P.HOL)D[k]=P.HOL[k];for(var w in WD)D[w]=WD[w];for(var s in WDS)D[s]=WDS[s];
 for(var t in TK)D[t]=t+" ("+TK[t]+")";
 for(var i=1;i<=12;i++){var nm=Object.keys(LM).filter(function(x){return LM[x]==i;})[0];D[i+" ("+nm+")"]=String(i);}
 var NM="Mười Một|Mười|Giêng|Hai|Ba|Tư|Năm|Sáu|Bảy|Tám|Chín|Chạp";
 var LOW="a-zà-ỹđ";
 function wd(s){return s.replace(/Chủ nhật|Thứ (Hai|Ba|Tư|Năm|Sáu|Bảy)/g,function(m){return WD[m];}).replace(/(^|[\s(·→])(CN|T[2-7])(?= \d)/g,function(m,a,b){return a+WDS[b];});}
-function plural(n,u){return n+" "+u+(+n==1?"":"s");}
+function cal(c){return c=="âm"?W.lunarL:W.solarL;}
 var R=[
- [/^THÁNG (\d+) · (\d{4})$/,function(m,a,b){return MON[a-1].toUpperCase()+" "+b;}],
- [/^Tháng (\d+)( \/ (\d{4}))?$/,function(m,a,b,c){return MON[a-1]+(c?" "+c:"");}],
- [/Âm lịch: ngày (\d+) tháng (\S.*?) (năm|·) /,function(m,d,mo,sep){var lp=/^nhuận /.test(mo);mo=mo.replace(/^nhuận /,"");var n=LM[mo];return "Lunar: day "+d+", "+(lp?"leap ":"")+"month "+(n||mo)+(sep=="năm"?", year ":" · ");}],
- [/Âm lịch: tháng /,"Lunar: months "],[/ · năm /," · year "],
- [/^Dương lịch: /,"Solar: "],
- [/^Còn đến Tết /,"Until Tết "],[/^Mùng 1 Tết: /,"Tết Day 1: "],
+ [/^THÁNG (\d+) · (\d{4})$/,function(m,a,b){return W.head(+a,b);}],
+ [/^Tháng (\d+)( \/ (\d{4}))?$/,function(m,a,b,c){return W.title(+a,c);}],
+ [/Âm lịch: ngày (\d+) tháng (\S.*?) (năm|·) /,function(m,d,mo,sep){var lp=/^nhuận /.test(mo);mo=mo.replace(/^nhuận /,"");var n=LM[mo];return W.lunar+W.colon+W.day+" "+d+", "+W.month+" "+(n||mo)+(lp?" "+W.leap:"")+(sep=="năm"?", "+W.year+" ":" · ");}],
+ [/Âm lịch: tháng /,function(){return W.lunar+W.colon+W.months+" ";}],[/ · năm /,function(){return " · "+W.year+" ";}],
+ [/^Dương lịch: /,function(){return W.solar+W.colon;}],
+ [/^Còn đến Tết /,function(){return W.until;}],[/^Mùng 1 Tết: /,function(){return W.tet1;}],
  [/^Tiết (.+)$/,function(m,a){return a+(TK[a]?" ("+TK[a]+")":"");}],
  [/(^|: )(Cả ngày|Ngày giỗ|Sinh nhật|Kỷ niệm) · /,function(m,p,a){return p+D[a]+" · ";}],
- [/^Ngày ([A-ZĐ][^·]*?)( · |$)/,"Day $1$2"],[/ · [Tt]háng ([A-ZĐ][^·]*?)( · |$)/," · Month $1$2"],
- [/^Âm (\d+\/\d+)$/,"Lunar $1"],
- [/^Đã nhận: /,"Detected: "],[/\. Kiểm tra lại trước khi lưu\./,". Please check before saving."],
- [/ · ngày (\d+) tháng (\d+) (âm|dương) lịch/,function(m,d,mo,c){return " · day "+d+" month "+mo+" ("+(c=="âm"?"lunar":"solar")+")";}],
- [/\(theo (âm|dương) lịch\)\. Chưa nghe ra ngày tháng — bạn chọn bên dưới nhé\./,function(m,c){return "("+(c=="âm"?"lunar":"solar")+"). No date heard — please pick below.";}],
- [/Nhập bằng giọng nói: /,"Voice input: "],
- [/nhắc trước (\d+) ngày/,function(m,n){return "remind "+plural(n,"day")+" before";}],
- [/^còn (\d+) ngày$/,function(m,n){return "in "+plural(n,"day");}],
- [/^(\d+) ngày$/,function(m,n){return plural(n,"day");}],
- [/≈ (\d+) tuần (\d+) ngày/,function(m,a,b){return "≈ "+plural(a,"week")+" "+plural(b,"day");}],[/≈ (\d+) tuần$/,function(m,a){return "≈ "+plural(a,"week");}],
- [/Đã xong · hẹn lần sau /,"Done · next: "],
- [/\(âm (\d)/g,"(lunar $1"],[/([,·] )âm (\d)/g,"$1lunar $2"],[/(\d+\/\d+) âm\b/g,"$1 lunar"],[/(\d+\/\d+) dương\b/g,"$1 solar"],
- [new RegExp("tháng ("+NM+")(?!["+LOW+"])","g"),function(m,a){return "month "+LM[a];}],
+ [/^Ngày ([A-ZĐ][^·]*?)( · |$)/,function(m,a,b){return W.Day+" "+a+b;}],[/ · [Tt]háng ([A-ZĐ][^·]*?)( · |$)/,function(m,a,b){return " · "+W.Month+" "+a+b;}],
+ [/^Âm (\d+\/\d+)$/,function(m,a){return W.lunar+" "+a;}],
+ [/^Đã nhận: /,function(){return W.detected;}],[/\. Kiểm tra lại trước khi lưu\./,function(){return W.check;}],
+ [/ · ngày (\d+) tháng (\d+) (âm|dương) lịch/,function(m,d,mo,c){return W.dm(d,mo,cal(c));}],
+ [/\(theo (âm|dương) lịch\)\. Chưa nghe ra ngày tháng — bạn chọn bên dưới nhé\./,function(m,c){return "("+cal(c)+"). "+W.nodate;}],
+ [/Nhập bằng giọng nói: /,function(){return W.voice;}],
+ [/nhắc trước (\d+) ngày/,function(m,n){return W.remind(n);}],
+ [/^còn (\d+) ngày$/,function(m,n){return W.inN(n);}],
+ [/^(\d+) ngày$/,function(m,n){return W.nd(n);}],
+ [/≈ (\d+) tuần (\d+) ngày/,function(m,a,b){return "≈ "+W.nw(a)+" "+W.nd(b);}],[/≈ (\d+) tuần$/,function(m,a){return "≈ "+W.nw(a);}],
+ [/Đã xong · hẹn lần sau /,function(){return W.done;}],
+ [/\(âm (\d)/g,function(m,a){return "("+W.lunarL+" "+a;}],[/([,·] )âm (\d)/g,function(m,a,b){return a+W.lunarL+" "+b;}],[/(\d+\/\d+) âm\b/g,function(m,a){return a+" "+W.lunarL;}],[/(\d+\/\d+) dương\b/g,function(m,a){return a+" "+W.solarL;}],
+ [new RegExp("tháng ("+NM+")(?!["+LOW+"])","g"),function(m,a){return W.month+" "+LM[a];}],
  [/ · (Công việc|Gia đình|Cá nhân|Hằng ngày|Hằng tuần|Hằng tháng|Mùng 1 & Rằm|Ngày giỗ|Sinh nhật|Kỷ niệm|Cả ngày)(?= · |$|\.)/g,function(m,a){return " · "+D[a];}],
- [/Không hạn/,"No date"]
+ [/Không hạn/,function(){return D["Không hạn"];}]
 ];
 function tr(s){var k=s.trim();if(!k)return s;var o;
   if(Object.prototype.hasOwnProperty.call(D,k))o=D[k];
@@ -532,7 +553,7 @@ function tr(s){var k=s.trim();if(!k)return s;var o;
   return o===k?s:s.replace(k,o);}
 window.LSH_T=tr;
 function skip(n){var p=n.nodeType==3?n.parentNode:n;return !p||!p.closest||p.closest("script,style,.u,textarea,input");}
-function doText(n){if(skip(n))return;var lm=n.parentNode.getAttribute&&n.parentNode.getAttribute("data-lm");if(lm){var v0=(n.parentNode.getAttribute("data-leap")?"Leap ":"")+lm;if(n.nodeValue!==v0)n.nodeValue=v0;return;}var v=n.nodeValue,o=tr(v);if(o!==v)n.nodeValue=o;}
+function doText(n){if(skip(n))return;var lm=n.parentNode.getAttribute&&n.parentNode.getAttribute("data-lm");if(lm){var v0=(n.parentNode.getAttribute("data-leap")?W.Leap+" ":"")+lm;if(n.nodeValue!==v0)n.nodeValue=v0;return;}var v=n.nodeValue,o=tr(v);if(o!==v)n.nodeValue=o;}
 var ATTR=["placeholder","aria-label","title"];
 function doEl(el){if(el.nodeType!=1||el.closest("script,style"))return;
   ATTR.forEach(function(a){if(el.hasAttribute(a)){var v=el.getAttribute(a),o=tr(v);if(o!==v)el.setAttribute(a,o);}});
@@ -608,7 +629,34 @@ function uesc(s){return '<span class="u">'+esc(s)+"</span>";}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function toast(t){var e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(function(){e.style.display="none";},1800);}
 function lunarLabel(l){return l.d+"/"+l.m+(l.leap?" nhuận":"");}
-function holidaysOf(o,l){var out=[];var a=LE_DUONG[o.d+"-"+o.m];if(a)out.push(a);if(!l.leap){var b=LE_AM[l.d+"-"+l.m];if(b)out.push(b);
+
+// ===== Ngay le theo nuoc (khi ngon ngu khac tieng Viet) =====
+function easterOf(y){var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return {d:da,m:mo,y:y};}
+function nthDow(y,m,wd,n){if(n>0){var f=new Date(y,m-1,1).getDay();return {d:1+((wd-f+7)%7)+7*(n-1),m:m,y:y};}var ld=new Date(y,m,0),last=ld.getDate(),lw=ld.getDay();return {d:last-((lw-wd+7)%7),m:m,y:y};}
+function addD(o,n){return fromJd(jdOf(o)+n);}
+var HCACHE={};
+function countryHolidays(y,reg){var key=reg+y;if(HCACHE[key])return HCACHE[key];var H={};
+  function put(o,n){var k=o.d+"-"+o.m;(H[k]=H[k]||[]).push(n);}
+  function fx(d,m,n){put({d:d,m:m,y:y},n);}
+  var E=easterOf(y);
+  if(reg=="us"){fx(1,1,"New Year's Day");put(nthDow(y,1,1,3),"Martin Luther King Jr. Day");fx(14,2,"Valentine's Day");put(nthDow(y,2,1,3),"Presidents' Day");fx(17,3,"St. Patrick's Day");
+    put(E,"Easter Sunday");put(nthDow(y,5,0,2),"Mother's Day");put(nthDow(y,5,1,-1),"Memorial Day");fx(19,6,"Juneteenth");put(nthDow(y,6,0,3),"Father's Day");fx(4,7,"Independence Day");
+    put(nthDow(y,9,1,1),"Labor Day");put(nthDow(y,10,1,2),"Columbus Day / Indigenous Peoples' Day");fx(31,10,"Halloween");fx(11,11,"Veterans Day");put(nthDow(y,11,4,4),"Thanksgiving Day");
+    fx(24,12,"Christmas Eve");fx(25,12,"Christmas Day");fx(31,12,"New Year's Eve");}
+  else if(reg=="uk"){var nd=new Date(y,0,1).getDay();fx(1,1,"New Year's Day");if(nd==6)fx(3,1,"New Year's Day (substitute day)");if(nd==0)fx(2,1,"New Year's Day (substitute day)");
+    fx(14,2,"Valentine's Day");put(addD(E,-21),"Mothering Sunday");put(addD(E,-2),"Good Friday");put(E,"Easter Sunday");put(addD(E,1),"Easter Monday");
+    put(nthDow(y,5,1,1),"Early May bank holiday");put(nthDow(y,5,1,-1),"Spring bank holiday");put(nthDow(y,6,0,3),"Father's Day");put(nthDow(y,8,1,-1),"Summer bank holiday");
+    fx(31,10,"Halloween");fx(5,11,"Bonfire Night");put(nthDow(y,11,0,2),"Remembrance Sunday");
+    var cd=new Date(y,11,25).getDay();fx(25,12,"Christmas Day");fx(26,12,"Boxing Day");
+    if(cd==6){fx(27,12,"Christmas Day (substitute day)");fx(28,12,"Boxing Day (substitute day)");}else if(cd==0){fx(27,12,"Christmas Day (substitute day)");}else if(cd==5){fx(28,12,"Boxing Day (substitute day)");}
+    fx(31,12,"New Year's Eve");}
+  else if(reg=="fr"){fx(1,1,"Jour de l'An");fx(6,1,"Épiphanie");fx(2,2,"Chandeleur");fx(14,2,"Saint-Valentin");put(E,"Pâques");put(addD(E,1),"Lundi de Pâques");
+    fx(1,5,"Fête du Travail");fx(8,5,"Victoire 1945");put(addD(E,39),"Ascension");var pe=addD(E,49);put(pe,"Pentecôte");put(addD(E,50),"Lundi de Pentecôte");
+    var fm=nthDow(y,5,0,-1);if(fm.d==pe.d&&fm.m==pe.m)fm=nthDow(y,6,0,1);put(fm,"Fête des mères");put(nthDow(y,6,0,3),"Fête des pères");fx(21,6,"Fête de la Musique");
+    fx(14,7,"Fête nationale");fx(15,8,"Assomption");fx(1,11,"Toussaint");fx(11,11,"Armistice 1918");fx(24,12,"Réveillon de Noël");fx(25,12,"Noël");fx(31,12,"Saint-Sylvestre");}
+  HCACHE[key]=H;return H;}
+function holRegion(){var L=window.LSH_LANG||"vi";return L=="fr"?"fr":(L=="en"?(load("hreg","us")=="uk"?"uk":"us"):"vi");}
+function holidaysOf(o,l){var out=[];var rg=holRegion();if(rg=="vi"){var a=LE_DUONG[o.d+"-"+o.m];if(a)out.push(a);}else{var ch=countryHolidays(o.y,rg)[o.d+"-"+o.m];if(ch)out=out.concat(ch);}if(!l.leap){var b=LE_AM[l.d+"-"+l.m];if(b)out.push(b);
   // Giao thua: ngay cuoi thang Chap
   if(l.m==12){var nx=solar2lunar.apply(null,jdToDate(l.jd+1));if(nx.d==1&&nx.m==1)out.push("Giao thừa");}}
   return out;}
@@ -813,23 +861,26 @@ function syncSeg(){document.querySelectorAll("#setTheme button").forEach(functio
   document.querySelectorAll("#setWeek button").forEach(function(b){b.classList.toggle("on",+b.dataset.w==S.week);});
   document.querySelectorAll("#setGio button").forEach(function(b){b.classList.toggle("on",+b.dataset.g==S.gio);});
   document.querySelectorAll("#setArt button").forEach(function(b){b.classList.toggle("on",b.dataset.a==S.art);});
-  document.querySelectorAll("#setLang button").forEach(function(b){b.classList.toggle("on",b.dataset.l==(window.LSH_LANG||"vi"));});}
+  document.querySelectorAll("#setLang button").forEach(function(b){b.classList.toggle("on",b.dataset.l==(window.LSH_LANG||"vi"));});
+  var en=window.LSH_LANG=="en";$("hregL").style.display=en?"":"none";$("setHreg").style.display=en?"":"none";
+  document.querySelectorAll("#setHreg button").forEach(function(b){b.classList.toggle("on",b.dataset.h==holRegion());});}
 $("btnSettings").onclick=function(){syncSeg();openSheet("sheetSet");};
 document.querySelectorAll("#setTheme button").forEach(function(b){b.onclick=function(){S.theme=b.dataset.t;save("theme3",S.theme);applyTheme();syncSeg();refresh();};});
 document.querySelectorAll("#setWeek button").forEach(function(b){b.onclick=function(){S.week=+b.dataset.w;save("week",S.week);syncSeg();refresh();};});
 document.querySelectorAll("#setGio button").forEach(function(b){b.onclick=function(){S.gio=+b.dataset.g;save("gio",S.gio);syncSeg();refresh();};});
 document.querySelectorAll("#setArt button").forEach(function(b){b.onclick=function(){S.art=b.dataset.a;save("art3",S.art);syncSeg();refresh();};});
 document.querySelectorAll("#setLang button").forEach(function(b){b.onclick=function(){if(b.dataset.l==window.LSH_LANG)return;save("lang",b.dataset.l);location.reload();};});
+document.querySelectorAll("#setHreg button").forEach(function(b){b.onclick=function(){save("hreg",b.dataset.h);syncSeg();refresh();};});
 $("btnReset").onclick=function(){tasks=[];evs=[];save("tasks",tasks);save("evs",evs);closeSheets();refresh();toast("Đã xoá dữ liệu thử");};
 function refresh(){var on=document.querySelector("section.view.on").id.slice(2);go(on);}
 // nhac nho cho app Android
-window.__syncReminders=function(){if(!window.LSHNative||!LSHNative.setReminders)return;var EN=window.LSH_LANG=="en",out=[],now=Date.now();
+window.__syncReminders=function(){if(!window.LSHNative||!LSHNative.setReminders)return;var LG=window.LSH_LANG||"vi",EN=LG!="vi",FR=LG=="fr",out=[],now=Date.now();
   function at(o,h,mi){return new Date(o.y,o.m-1,o.d,h,mi,0).getTime();}
   function push(id,when,title,body){if(when>now+30000&&when<now+400*864e5)out.push({id:id,at:when,title:title,body:body});}
   evs.forEach(function(e,i){var n=nextEvent(e);if(!n)return;var ds=n.d+"/"+n.m+"/"+n.y,tp=EN&&window.LSH_T?LSH_T(e.type):e.type;
     var pre=fromJd(jdOf(n)-(e.remind||1));
-    push("e"+i+"p",at(pre,8,0),(EN?"Coming up: ":"Sắp đến: ")+e.name,tp+" · "+ds+(EN?" ("+(e.remind||1)+" day(s) left)":" (còn "+(e.remind||1)+" ngày)"));
-    push("e"+i+"d",at(n,7,0),(EN?"Today: ":"Hôm nay: ")+e.name,tp+" · "+ds);});
+    push("e"+i+"p",at(pre,8,0),(FR?"Bientôt : ":EN?"Coming up: ":"Sắp đến: ")+e.name,tp+" · "+ds+(FR?" (dans "+(e.remind||1)+" j)":EN?" ("+(e.remind||1)+" day(s) left)":" (còn "+(e.remind||1)+" ngày)"));
+    push("e"+i+"d",at(n,7,0),(FR?"Aujourd'hui : ":EN?"Today: ":"Hôm nay: ")+e.name,tp+" · "+ds);});
   tasks.forEach(function(t,i){if(t.done||!t.date)return;var p=t.date.split("-"),o={y:+p[0],m:+p[1],d:+p[2]};var h=7,mi=30;
     if(t.time){var q=t.time.split(":");h=+q[0];mi=+q[1];}
     push("t"+i,at(o,h,mi),t.title,(t.time?t.time+" · ":"")+(EN&&window.LSH_T?LSH_T(t.tag):t.tag)+(t.note?" · "+t.note.slice(0,80):""));});
@@ -990,8 +1041,8 @@ if(window.LSHNative&&LSHNative.testNotify){(function(){
   var seg=$("setLang");if(!seg)return;var lb=document.createElement("label");lb.textContent="Thông báo nhắc";
   var box=document.createElement("div");box.className="seg";box.innerHTML='<button type="button" id="btnTestBell">🔔 Thử chuông</button><button type="button" id="btnBellSet">Âm báo</button>';
   seg.parentNode.insertBefore(lb,seg.nextSibling);lb.parentNode.insertBefore(box,lb.nextSibling);
-  $("btnTestBell").onclick=function(){var EN=window.LSH_LANG=="en";
-    var r=LSHNative.testNotify(EN?"Lotus Calendar – test reminder":"Lịch Sen Hồng – thử nhắc",EN?"If you heard the bell, reminders are working.":"Nếu nghe tiếng chuông là thông báo nhắc đã hoạt động.");
+  $("btnTestBell").onclick=function(){var LG=window.LSH_LANG;
+    var r=LSHNative.testNotify(LG=="fr"?"Lotus Calendar – rappel test":LG=="en"?"Lotus Calendar – test reminder":"Lịch Sen Hồng – thử nhắc",LG=="fr"?"Si vous avez entendu la cloche, les rappels fonctionnent.":LG=="en"?"If you heard the bell, reminders are working.":"Nếu nghe tiếng chuông là thông báo nhắc đã hoạt động.");
     if(r=="off")toast("Thông báo của app đang tắt – bấm “Âm báo” để bật");else if(r=="noperm")toast("Hãy cho phép thông báo rồi bấm thử lại");};
   $("btnBellSet").onclick=function(){LSHNative.openNotifSettings();};})();}
 
