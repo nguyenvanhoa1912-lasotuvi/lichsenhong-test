@@ -144,6 +144,20 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface fun setBars(top: String, bottom: String, lightTop: Boolean, lightBottom: Boolean) = runOnUiThread {
             try { paintBars(top, bottom, lightTop, lightBottom) } catch (_: Exception) {}
         }
+        @JavascriptInterface fun testNotify(title: String, body: String): String {
+            if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                runOnUiThread { notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS) }; return "noperm"
+            }
+            if (!androidx.core.app.NotificationManagerCompat.from(this@MainActivity).areNotificationsEnabled()) return "off"
+            ReminderReceiver.show(this@MainActivity, Intent().putExtra("title", title).putExtra("body", body)); return "ok"
+        }
+        @JavascriptInterface fun openNotifSettings() = runOnUiThread {
+            val i = if (Build.VERSION.SDK_INT >= 26) Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName).putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, Reminders.CHANNEL)
+                else Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+            Reminders.ensureChannel(this@MainActivity)
+            try { startActivity(i) } catch (_: Exception) {}
+        }
         @JavascriptInterface fun platform(): String = "android"
     }
 }

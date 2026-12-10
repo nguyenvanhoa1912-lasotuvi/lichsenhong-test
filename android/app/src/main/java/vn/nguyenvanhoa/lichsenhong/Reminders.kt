@@ -8,13 +8,17 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.media.AudioAttributes
+import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import org.json.JSONArray
 
 object Reminders {
     private const val PREF = "reminders"
-    const val CHANNEL = "nhac"
+    const val CHANNEL = "nhac_chuong"
+    fun soundUri(ctx: Context): Uri = Uri.parse("android.resource://" + ctx.packageName + "/" + R.raw.sen_chime)
+    val VIBE = longArrayOf(0, 300, 200, 300)
 
     fun save(ctx: Context, json: String) {
         ctx.getSharedPreferences(PREF, 0).edit().putString("list", json).apply()
@@ -51,14 +55,24 @@ object Reminders {
     fun ensureChannel(ctx: Context) {
         if (Build.VERSION.SDK_INT >= 26) {
             val nm = ctx.getSystemService(NotificationManager::class.java)
-            if (nm.getNotificationChannel(CHANNEL) == null)
-                nm.createNotificationChannel(NotificationChannel(CHANNEL, ctx.getString(R.string.channel_name), NotificationManager.IMPORTANCE_HIGH))
+            try { nm.deleteNotificationChannel("nhac") } catch (_: Exception) {}
+            if (nm.getNotificationChannel(CHANNEL) == null) {
+                val ch = NotificationChannel(CHANNEL, ctx.getString(R.string.channel_name), NotificationManager.IMPORTANCE_HIGH)
+                ch.setSound(soundUri(ctx), AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                ch.enableVibration(true); ch.vibrationPattern = VIBE
+                ch.enableLights(true); ch.lightColor = 0xFFD63B6E.toInt()
+                ch.lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                nm.createNotificationChannel(ch)
+            }
         }
     }
 }
 
 class ReminderReceiver : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, intent: Intent) {
+    override fun onReceive(ctx: Context, intent: Intent) { show(ctx, intent) }
+    companion object { fun show(ctx: Context, intent: Intent) {
         Reminders.ensureChannel(ctx)
         val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -71,8 +85,11 @@ class ReminderReceiver : BroadcastReceiver() {
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true).setContentIntent(open)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setSound(Reminders.soundUri(ctx)).setVibrate(Reminders.VIBE)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         try { NotificationManagerCompat.from(ctx).notify((title + body).hashCode(), nb.build()) } catch (_: SecurityException) {}
-    }
+    } }
 }
 
 class BootReceiver : BroadcastReceiver() {

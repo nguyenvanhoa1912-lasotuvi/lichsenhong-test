@@ -492,7 +492,7 @@ var D={
 "Đang nghe… hãy nói, ví dụ: “Họp nhà cung cấp 3 giờ chiều thứ Sáu”":"Listening… voice input understands Vietnamese, e.g. “Họp nhà cung cấp 3 giờ chiều thứ Sáu”",
 "Đang nghe… ví dụ: “Giỗ ông nội ngày 12 tháng 3 âm lịch” hoặc “Sinh nhật mẹ rằm tháng 8”":"Listening… voice input understands Vietnamese, e.g. “Giỗ ông nội ngày 12 tháng 3 âm lịch”",
 "Đang mở trình nhận giọng nói…":"Opening speech recognition…","Đang mở bộ quét…":"Opening scanner…","Đã lên lịch nhắc":"Reminders scheduled",
-"Lịch Sen Hồng":"Lotus Calendar","Dữ liệu lưu ngay trên máy này (không cần mạng). Nhắc ngày giỗ, sinh nhật và việc cần làm hiện thành thông báo của điện thoại.":"Data is stored on this device (no internet needed). Anniversary, birthday and task reminders appear as phone notifications.","Widget màn hình chính sẽ có ở bản cập nhật sau.":"Home-screen widgets will come in a later update.","Trình duyệt này chưa có bộ đọc mã vạch. Hãy mở file bằng Chrome trên Android để quét. App Android thật sẽ dùng bộ quét riêng.":"This browser has no barcode reader. Open it in Chrome on Android to scan.","LOTUS CALENDAR":"LỊCH SEN HỒNG"
+"Lịch Sen Hồng":"Lotus Calendar","Thông báo nhắc":"Reminder alerts","🔔 Thử chuông":"🔔 Test bell","Âm báo":"Sound settings","Thông báo của app đang tắt – bấm “Âm báo” để bật":"App notifications are off – tap “Sound settings” to turn them on","Hãy cho phép thông báo rồi bấm thử lại":"Allow notifications, then try again","Dữ liệu lưu ngay trên máy này (không cần mạng). Nhắc ngày giỗ, sinh nhật và việc cần làm hiện thành thông báo của điện thoại.":"Data is stored on this device (no internet needed). Anniversary, birthday and task reminders appear as phone notifications.","Widget màn hình chính sẽ có ở bản cập nhật sau.":"Home-screen widgets will come in a later update.","Trình duyệt này chưa có bộ đọc mã vạch. Hãy mở file bằng Chrome trên Android để quét. App Android thật sẽ dùng bộ quét riêng.":"This browser has no barcode reader. Open it in Chrome on Android to scan.","LOTUS CALENDAR":"LỊCH SEN HỒNG"
 };
 for(var k in HOL)D[k]=HOL[k];for(var w in WD)D[w]=WD[w];for(var s in WDS)D[s]=WDS[s];
 for(var t in TK)D[t]=t+" ("+TK[t]+")";
@@ -986,6 +986,14 @@ if(window.LSHNative&&LSHNative.setBars){
   var __syncBars=function(){try{var t=__hex("header.top"),b=__hex("nav.tabs");LSHNative.setBars(t.h,b.h,t.l>140,b.l>140);}catch(e){}};
   setTimeout(__syncBars,50);document.querySelectorAll("#setTheme button").forEach(function(b){b.addEventListener("click",function(){setTimeout(__syncBars,50);});});
 }
+if(window.LSHNative&&LSHNative.testNotify){(function(){
+  var seg=$("setLang");if(!seg)return;var lb=document.createElement("label");lb.textContent="Thông báo nhắc";
+  var box=document.createElement("div");box.className="seg";box.innerHTML='<button type="button" id="btnTestBell">🔔 Thử chuông</button><button type="button" id="btnBellSet">Âm báo</button>';
+  seg.parentNode.insertBefore(lb,seg.nextSibling);lb.parentNode.insertBefore(box,lb.nextSibling);
+  $("btnTestBell").onclick=function(){var EN=window.LSH_LANG=="en";
+    var r=LSHNative.testNotify(EN?"Lotus Calendar – test reminder":"Lịch Sen Hồng – thử nhắc",EN?"If you heard the bell, reminders are working.":"Nếu nghe tiếng chuông là thông báo nhắc đã hoạt động.");
+    if(r=="off")toast("Thông báo của app đang tắt – bấm “Âm báo” để bật");else if(r=="noperm")toast("Hãy cho phép thông báo rồi bấm thử lại");};
+  $("btnBellSet").onclick=function(){LSHNative.openNotifSettings();};})();}
 
 
 applyTheme();renderMonth();
