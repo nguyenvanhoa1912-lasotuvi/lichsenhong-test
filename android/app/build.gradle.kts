@@ -5,11 +5,11 @@ plugins {
 val runNo = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 android {
     namespace = "vn.nguyenvanhoa.lichsenhong"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "vn.nguyenvanhoa.lichsenhong"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         versionCode = runNo
         versionName = "0.9.$runNo"
     }
