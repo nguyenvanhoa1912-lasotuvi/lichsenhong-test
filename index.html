@@ -602,7 +602,7 @@ if(false){module.exports={solar2lunar:solar2lunar,lunar2solar:lunar2solar,lunarT
 </script>
 <script>
 (function(){
-var VIDLIB=["dong-m10.mp4", "dong-m11.mp4", "dong-thuymac.mp4", "ha-m04.mp4", "ha-m05.mp4", "ha-m06.mp4", "thu-m07.mp4", "thu-m08.mp4", "thu-m09.mp4", "xuan-m01.mp4", "xuan-m02.mp4", "xuan-m03.mp4"];var VID2="videos/dong-thuymac.mp4";
+var VIDLIB=["dong-01.mp4", "dong-02.mp4", "dong-03.mp4", "dong-04.mp4", "dong-05.mp4", "dong-06.mp4", "dong-07.mp4", "dong-08.mp4", "dong-09.mp4", "dong-m10.mp4", "dong-m11.mp4", "dong-thuymac.mp4", "ha-01.mp4", "ha-02.mp4", "ha-03.mp4", "ha-04.mp4", "ha-05.mp4", "ha-06.mp4", "ha-07.mp4", "ha-08.mp4", "ha-09.mp4", "ha-10.mp4", "ha-m04.mp4", "ha-m05.mp4", "ha-m06.mp4", "thu-01.mp4", "thu-02.mp4", "thu-03.mp4", "thu-04.mp4", "thu-05.mp4", "thu-06.mp4", "thu-07.mp4", "thu-08.mp4", "thu-09.mp4", "thu-m07.mp4", "thu-m08.mp4", "thu-m09.mp4", "xuan-01.mp4", "xuan-02.mp4", "xuan-03.mp4", "xuan-04.mp4", "xuan-05.mp4", "xuan-06.mp4", "xuan-07.mp4", "xuan-08.mp4", "xuan-09.mp4", "xuan-m01.mp4", "xuan-m02.mp4", "xuan-m03.mp4"];var VID2="videos/dong-thuymac.mp4";
 var MONTHVID={};VIDLIB.forEach(function(f){var m=f.match(/-m(\d\d)\.mp4$/);if(m)MONTHVID[+m[1]]="videos/"+f;});
 function seasonOf(m){return m<=3?"xuan":m<=6?"ha":m<=9?"thu":"dong";}
 function dailyVideo(o){var se=seasonOf(o.m),pool=VIDLIB.filter(function(f){return f.indexOf(se+"-")===0;});if(!pool.length)pool=VIDLIB.slice();
