@@ -909,7 +909,7 @@ window.__syncReminders=function(){if(!window.LSHNative||!LSHNative.setReminders)
     push("t"+i,at(o,h,mi),t.title,(t.time?t.time+" · ":"")+(EN&&window.LSH_T?LSH_T(t.tag):t.tag)+(t.note?" · "+t.note.slice(0,80):""),t.title+tsay(t.time));});
   out.sort(function(a,b){return a.at-b.at;});try{LSHNative.setReminders(JSON.stringify(out.slice(0,60)));}catch(e){}};
 // ===== Nhạc thiền ở Tờ lịch =====
-(function(){var AUD=["thien-1.m4a", "thien-2.m4a", "thien-3.m4a", "thien-4.m4a", "thien-5.m4a", "thien-6.m4a"];if(!AUD.length)return;
+(function(){var AUD=["thien-1.m4a", "thien-2.m4a", "thien-3.m4a", "thien-4.m4a"];if(!AUD.length)return;
   var css=document.createElement("style");css.textContent='.musicbtn{position:absolute;right:10px;top:10px;z-index:3;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.78);box-shadow:0 2px 8px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;color:#D6336C;cursor:pointer}.musicbtn svg{width:20px;height:20px}.musicbtn.on{background:linear-gradient(135deg,#F25E92,#D6336C);color:#fff}';document.head.appendChild(css);
   var a=new Audio(),idx=-1,want=load("music","1")=="1",cur="",VOL=0.28,fadeT=null,inView=false;a.preload="auto";
   function pick(){if(AUD.length==1)return 0;var n;do{n=Math.floor(Math.random()*AUD.length);}while(n==idx);return n;}
