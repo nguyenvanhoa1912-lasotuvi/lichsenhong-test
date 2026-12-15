@@ -24,11 +24,13 @@ object Reminders {
         ctx.getSharedPreferences(PREF, 0).edit().putString("list", json).apply()
     }
 
-    private fun pi(ctx: Context, req: Int, title: String?, body: String?): PendingIntent {
+    private fun pi(ctx: Context, req: Int, title: String?, body: String?, say: String? = null, lang: String? = null): PendingIntent {
         val i = Intent(ctx, ReminderReceiver::class.java).apply {
             action = "vn.nguyenvanhoa.lichsenhong.REMIND.$req"
             if (title != null) putExtra("title", title)
             if (body != null) putExtra("body", body)
+            if (say != null) putExtra("say", say)
+            if (lang != null) putExtra("lang", lang)
             putExtra("req", req)
         }
         return PendingIntent.getBroadcast(ctx, req, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -46,7 +48,7 @@ object Reminders {
             val o = arr.getJSONObject(k)
             val at = o.optLong("at")
             if (at <= now) continue
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi(ctx, 1000 + n, o.optString("title"), o.optString("body")))
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi(ctx, 1000 + n, o.optString("title"), o.optString("body"), o.optString("say", ""), o.optString("lang", "vi")))
             n++
         }
         p.edit().putInt("count", n).apply()
@@ -71,7 +73,14 @@ object Reminders {
 }
 
 class ReminderReceiver : BroadcastReceiver() {
-    override fun onReceive(ctx: Context, intent: Intent) { show(ctx, intent) }
+    override fun onReceive(ctx: Context, intent: Intent) {
+        show(ctx, intent)
+        val say = intent.getStringExtra("say")
+        if (!say.isNullOrBlank() && Speaker.enabled(ctx)) {
+            val pr = goAsync()
+            Speaker.speak(ctx.applicationContext, say, intent.getStringExtra("lang") ?: "vi", 1600) { pr.finish() }
+        }
+    }
     companion object { fun show(ctx: Context, intent: Intent) {
         Reminders.ensureChannel(ctx)
         val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),

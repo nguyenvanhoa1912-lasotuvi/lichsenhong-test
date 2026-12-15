@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.speech.tts.TextToSpeech
 import android.os.Bundle
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -163,6 +164,17 @@ class MainActivity : ComponentActivity() {
                 else Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
             Reminders.ensureChannel(this@MainActivity)
             try { startActivity(i) } catch (_: Exception) {}
+        }
+        @JavascriptInterface fun getSpeak(): Boolean = Speaker.enabled(this@MainActivity)
+        @JavascriptInterface fun setSpeak(on: Boolean) = Speaker.setEnabled(this@MainActivity, on)
+        @JavascriptInterface fun testSpeak(text: String, lang: String) = runOnUiThread {
+            Speaker.speak(applicationContext, text, lang, 300, force = true) { r -> js("window.__speakResult&&window.__speakResult(${JSONObject.quote(r)})") }
+        }
+        @JavascriptInterface fun openTtsSettings() = runOnUiThread {
+            val i = Intent("com.android.settings.TTS_SETTINGS")
+            try { startActivity(i) } catch (_: Exception) {
+                try { startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) } catch (_: Exception) {}
+            }
         }
         @JavascriptInterface fun platform(): String = "android"
     }
