@@ -898,7 +898,7 @@ window.__syncReminders=function(){if(!window.LSHNative||!LSHNative.setReminders)
   function at(o,h,mi){return new Date(o.y,o.m-1,o.d,h,mi,0).getTime();}
   var PRE=FR?"Rappel de Lotus Calendar : ":EN?"Lotus Calendar reminder: ":"Lịch Sen Hồng nhắc: ";
   function tsay(tm){if(!tm)return "";var q=tm.split(":"),h=+q[0],mi=+q[1];return FR?", à "+h+" heures"+(mi?" "+mi:""):EN?", at "+tm:", lúc "+h+" giờ"+(mi?" "+mi+" phút":"");}
-  function push(id,when,title,body,say){if(when>now+30000&&when<now+400*864e5)out.push({id:id,at:when,title:title,body:body,say:PRE+(say||title),lang:LG});}
+  function push(id,when,title,body,say){if(when>now+3000&&when<now+400*864e5)out.push({id:id,at:when,title:title,body:body,say:PRE+(say||title),lang:LG});}
   evs.forEach(function(e,i){var n=nextEvent(e);if(!n)return;var ds=n.d+"/"+n.m+"/"+n.y,tp=EN&&window.LSH_T?LSH_T(e.type):e.type;
     var pre=fromJd(jdOf(n)-(e.remind||1));
     push("e"+i+"p",at(pre,8,0),(FR?"Bientôt : ":EN?"Coming up: ":"Sắp đến: ")+e.name,tp+" · "+ds+(FR?" (dans "+(e.remind||1)+" j)":EN?" ("+(e.remind||1)+" day(s) left)":" (còn "+(e.remind||1)+" ngày)"),

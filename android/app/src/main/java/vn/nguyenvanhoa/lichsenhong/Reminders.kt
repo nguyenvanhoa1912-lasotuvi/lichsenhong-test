@@ -48,7 +48,12 @@ object Reminders {
             val o = arr.getJSONObject(k)
             val at = o.optLong("at")
             if (at <= now) continue
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi(ctx, 1000 + n, o.optString("title"), o.optString("body"), o.optString("say", ""), o.optString("lang", "vi")))
+            val p = pi(ctx, 1000 + n, o.optString("title"), o.optString("body"), o.optString("say", ""), o.optString("lang", "vi"))
+            val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+            try {
+                if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p)
+                else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p)
+            } catch (_: SecurityException) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p) }
             n++
         }
         p.edit().putInt("count", n).apply()
