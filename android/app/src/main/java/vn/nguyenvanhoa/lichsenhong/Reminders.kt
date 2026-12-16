@@ -57,6 +57,53 @@ object Reminders {
             n++
         }
         p.edit().putInt("count", n).apply()
+        scheduleMeetings(ctx, am)
+    }
+
+    private fun refreshPi(ctx: Context): PendingIntent =
+        PendingIntent.getBroadcast(ctx, 2999, Intent(ctx, ReminderReceiver::class.java).setAction(REFRESH),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    const val REFRESH = "vn.nguyenvanhoa.lichsenhong.REFRESH_MEETINGS"
+
+    /** Nhắc lịch họp đọc từ lịch điện thoại – tự làm mới mỗi ~3 giờ để theo kịp thay đổi trong Outlook/Google. */
+    private fun scheduleMeetings(ctx: Context, am: AlarmManager) {
+        val p = ctx.getSharedPreferences(PREF, 0)
+        val old = p.getInt("mcount", 0)
+        for (k in 0 until old) am.cancel(pi(ctx, 3000 + k, null, null))
+        if (!PhoneCalendar.enabled(ctx)) { am.cancel(refreshPi(ctx)); p.edit().putInt("mcount", 0).apply(); return }
+        val cfg = org.json.JSONObject(PhoneCalendar.getConfig(ctx))
+        val lead = cfg.optInt("lead", 10).coerceIn(0, 120)
+        val sayTitle = cfg.optBoolean("sayTitle", false)
+        val lang = cfg.optString("lang", "vi")
+        val en = lang != "vi"; val fr = lang == "fr"
+        val pre = if (fr) "Rappel de Lotus Calendar : " else if (en) "Lotus Calendar reminder: " else "Lịch Sen Hồng nhắc: "
+        val hm = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US)
+        val now = System.currentTimeMillis()
+        var n = 0
+        for (e in PhoneCalendar.query(ctx, now, now + 3L * 86400000L)) {
+            if (n >= 40) break
+            if (e.allDay) continue
+            val at = e.begin - lead * 60000L
+            if (at <= now + 3000) continue
+            val title0 = e.title.ifBlank { if (fr) "Réunion" else if (en) "Meeting" else "Lịch họp" }
+            val t = (if (fr) "Réunion à " else if (en) "Meeting at " else "Họp lúc ") + hm.format(e.begin) + ": " + title0
+            val body = hm.format(e.begin) + "–" + hm.format(e.end) + (if (e.loc.isNotBlank()) " · " + e.loc else "") + " · " + e.calName
+            val mins = if (lead == 0) "" else lead.toString()
+            val say = pre + when {
+                fr -> (if (lead == 0) "c'est l'heure de la réunion" else "réunion dans $mins minutes") + (if (sayTitle) " : " + title0 else "")
+                en -> (if (lead == 0) "your meeting starts now" else "meeting in $mins minutes") + (if (sayTitle) ": " + title0 else "")
+                else -> (if (lead == 0) "đến giờ họp" else "$mins phút nữa có lịch họp") + (if (sayTitle) ", " + title0 else "")
+            }
+            val pi2 = pi(ctx, 3000 + n, t, body, say, lang)
+            val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+            try {
+                if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi2)
+                else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi2)
+            } catch (_: SecurityException) { am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi2) }
+            n++
+        }
+        p.edit().putInt("mcount", n).apply()
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, now + 3L * 3600000L, refreshPi(ctx))
     }
 
     fun ensureChannel(ctx: Context) {
@@ -79,6 +126,7 @@ object Reminders {
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
+        if (intent.action == Reminders.REFRESH) { Reminders.scheduleAll(ctx); return }
         show(ctx, intent)
         val say = intent.getStringExtra("say")
         if (!say.isNullOrBlank() && Speaker.enabled(ctx)) {

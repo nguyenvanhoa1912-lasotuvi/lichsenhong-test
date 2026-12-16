@@ -56,6 +56,19 @@ class MainActivity : ComponentActivity() {
     }
     private val notifPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
     private var askedNotif = false
+    private val calPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) Reminders.scheduleAll(this)
+        val rationale = shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR)
+        js("window.__calPerm&&window.__calPerm(${if (ok) "'ok'" else if (rationale) "'denied'" else "'blocked'"})")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::web.isInitialized) {
+            if (PhoneCalendar.enabled(this)) Thread { try { Reminders.scheduleAll(applicationContext) } catch (_: Exception) {} }.start()
+            js("window.__calResume&&window.__calResume()")
+        }
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -192,6 +205,22 @@ class MainActivity : ComponentActivity() {
                 try { startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) } catch (_: Exception) {}
             }
         }
+        @JavascriptInterface fun calHasPerm(): Boolean = PhoneCalendar.hasPerm(this@MainActivity)
+        @JavascriptInterface fun calRequestPerm() = runOnUiThread {
+            if (PhoneCalendar.hasPerm(this@MainActivity)) js("window.__calPerm&&window.__calPerm('ok')")
+            else calPerm.launch(Manifest.permission.READ_CALENDAR)
+        }
+        @JavascriptInterface fun calOpenAppSettings() = runOnUiThread {
+            try { startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) } catch (_: Exception) {}
+        }
+        @JavascriptInterface fun calList(): String = PhoneCalendar.listCalendars(this@MainActivity)
+        @JavascriptInterface fun calGetConfig(): String = PhoneCalendar.getConfig(this@MainActivity)
+        @JavascriptInterface fun calSetConfig(json: String) {
+            PhoneCalendar.setConfig(this@MainActivity, json)
+            Thread { try { Reminders.scheduleAll(applicationContext) } catch (_: Exception) {} }.start()
+        }
+        @JavascriptInterface fun calEvents(from: Double, to: Double): String =
+            if (PhoneCalendar.enabled(this@MainActivity)) PhoneCalendar.eventsJson(this@MainActivity, from.toLong(), to.toLong()) else "[]"
         @JavascriptInterface fun platform(): String = "android"
     }
 }
