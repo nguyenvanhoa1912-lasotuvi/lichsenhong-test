@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Gallery.initAds(applicationContext)
         web = WebView(this)
         root = FrameLayout(this)
         root.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
@@ -164,6 +165,21 @@ class MainActivity : ComponentActivity() {
                 else Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
             Reminders.ensureChannel(this@MainActivity)
             try { startActivity(i) } catch (_: Exception) {}
+        }
+        @JavascriptInterface fun fetchText(url: String, cb: String) {
+            Thread {
+                val r = try { JSONObject().put("ok", true).put("text", Gallery.fetchText(url)) } catch (e: Exception) { JSONObject().put("ok", false).put("text", e.toString()) }
+                js("window.__lshCb&&window.__lshCb(${JSONObject.quote(cb)},$r)")
+            }.start()
+        }
+        @JavascriptInterface fun saveImage(url: String, name: String, cb: String) {
+            Thread {
+                val r = try { Gallery.saveImage(applicationContext, url, name) } catch (e: Exception) { "error" }
+                js("window.__lshCb&&window.__lshCb(${JSONObject.quote(cb)},${JSONObject.quote(r)})")
+            }.start()
+        }
+        @JavascriptInterface fun showRewarded(cb: String) = runOnUiThread {
+            Gallery.showRewarded(this@MainActivity) { r -> js("window.__lshCb&&window.__lshCb(${JSONObject.quote(cb)},${JSONObject.quote(r)})") }
         }
         @JavascriptInterface fun getSpeak(): Boolean = Speaker.enabled(this@MainActivity)
         @JavascriptInterface fun setSpeak(on: Boolean) = Speaker.setEnabled(this@MainActivity, on)
