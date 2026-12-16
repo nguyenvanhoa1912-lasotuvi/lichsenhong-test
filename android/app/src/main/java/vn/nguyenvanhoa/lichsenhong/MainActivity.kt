@@ -62,11 +62,27 @@ class MainActivity : ComponentActivity() {
         js("window.__calPerm&&window.__calPerm(${if (ok) "'ok'" else if (rationale) "'denied'" else "'blocked'"})")
     }
 
+    private val calHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val calRefresh = Runnable { js("window.__calResume&&window.__calResume()") }
+    private val calObs = object : android.database.ContentObserver(calHandler) {
+        override fun onChange(selfChange: Boolean) {
+            calHandler.removeCallbacks(calRefresh); calHandler.postDelayed(calRefresh, 1200)
+        }
+    }
+    private var calObsOn = false
+    override fun onPause() {
+        super.onPause()
+        if (calObsOn) { try { contentResolver.unregisterContentObserver(calObs) } catch (_: Exception) {}; calObsOn = false }
+    }
+
     override fun onResume() {
         super.onResume()
         if (::web.isInitialized) {
             if (PhoneCalendar.enabled(this)) Thread { try { Reminders.scheduleAll(applicationContext) } catch (_: Exception) {} }.start()
             js("window.__calResume&&window.__calResume()")
+            if (PhoneCalendar.enabled(this) && !calObsOn) {
+                try { contentResolver.registerContentObserver(android.provider.CalendarContract.CONTENT_URI, true, calObs); calObsOn = true } catch (_: Exception) {}
+            }
         }
     }
 

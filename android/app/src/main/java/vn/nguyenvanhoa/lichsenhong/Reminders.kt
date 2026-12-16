@@ -24,13 +24,14 @@ object Reminders {
         ctx.getSharedPreferences(PREF, 0).edit().putString("list", json).apply()
     }
 
-    private fun pi(ctx: Context, req: Int, title: String?, body: String?, say: String? = null, lang: String? = null): PendingIntent {
+    private fun pi(ctx: Context, req: Int, title: String?, body: String?, say: String? = null, lang: String? = null, mkey: String? = null): PendingIntent {
         val i = Intent(ctx, ReminderReceiver::class.java).apply {
             action = "vn.nguyenvanhoa.lichsenhong.REMIND.$req"
             if (title != null) putExtra("title", title)
             if (body != null) putExtra("body", body)
             if (say != null) putExtra("say", say)
             if (lang != null) putExtra("lang", lang)
+            if (mkey != null) putExtra("mkey", mkey)
             putExtra("req", req)
         }
         return PendingIntent.getBroadcast(ctx, req, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -70,7 +71,8 @@ object Reminders {
         val p = ctx.getSharedPreferences(PREF, 0)
         val old = p.getInt("mcount", 0)
         for (k in 0 until old) am.cancel(pi(ctx, 3000 + k, null, null))
-        if (!PhoneCalendar.enabled(ctx)) { am.cancel(refreshPi(ctx)); p.edit().putInt("mcount", 0).apply(); return }
+        if (!PhoneCalendar.enabled(ctx)) { am.cancel(refreshPi(ctx)); CalSyncJob.cancel(ctx); p.edit().putInt("mcount", 0).apply(); return }
+        CalSyncJob.schedule(ctx)
         val cfg = org.json.JSONObject(PhoneCalendar.getConfig(ctx))
         val lead = cfg.optInt("lead", 10).coerceIn(0, 120)
         val sayTitle = cfg.optBoolean("sayTitle", false)
@@ -79,12 +81,17 @@ object Reminders {
         val pre = if (fr) "Rappel de Lotus Calendar : " else if (en) "Lotus Calendar reminder: " else "Lịch Sen Hồng nhắc: "
         val hm = java.text.SimpleDateFormat("HH:mm", java.util.Locale.US)
         val now = System.currentTimeMillis()
+        val fired = HashSet(p.getStringSet("mfired", emptySet()) ?: emptySet())
         var n = 0
         for (e in PhoneCalendar.query(ctx, now, now + 3L * 86400000L)) {
             if (n >= 40) break
             if (e.allDay) continue
-            val at = e.begin - lead * 60000L
-            if (at <= now + 3000) continue
+            var at = e.begin - lead * 60000L
+            val key = "${e.id}@${e.begin}"
+            if (at <= now + 3000) {
+                if (e.begin <= now + 60000L || key in fired) continue
+                at = now + 5000L
+            }
             val w = e.work
             val title0 = e.title.ifBlank { if (fr) (if (w) "Réunion" else "Rendez-vous") else if (en) (if (w) "Meeting" else "Event") else (if (w) "Lịch họp" else "Lịch hẹn") }
             val t = (if (fr) (if (w) "Réunion à " else "Rendez-vous à ") else if (en) (if (w) "Meeting at " else "Event at ") else (if (w) "Họp lúc " else "Lịch lúc ")) + hm.format(e.begin) + ": " + title0
@@ -95,7 +102,7 @@ object Reminders {
                 en -> (if (lead == 0) (if (w) "your meeting starts now" else "your event starts now") else (if (w) "meeting in $mins minutes" else "event in $mins minutes")) + (if (sayTitle) ": " + title0 else "")
                 else -> (if (lead == 0) (if (w) "đến giờ họp" else "đến giờ hẹn") else (if (w) "$mins phút nữa có lịch họp" else "$mins phút nữa đến lịch hẹn")) + (if (sayTitle) ", " + title0 else "")
             }
-            val pi2 = pi(ctx, 3000 + n, t, body, say, lang)
+            val pi2 = pi(ctx, 3000 + n, t, body, say, lang, key)
             val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
             try {
                 if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi2)
@@ -105,6 +112,15 @@ object Reminders {
         }
         p.edit().putInt("mcount", n).apply()
         am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, now + 3L * 3600000L, refreshPi(ctx))
+    }
+
+    fun markFired(ctx: Context, key: String) {
+        val p = ctx.getSharedPreferences(PREF, 0)
+        val now = System.currentTimeMillis()
+        val set = HashSet(p.getStringSet("mfired", emptySet()) ?: emptySet())
+        set.removeAll { (it.substringAfter("@").toLongOrNull() ?: 0L) < now - 86400000L }
+        set.add(key)
+        p.edit().putStringSet("mfired", set).apply()
     }
 
     fun ensureChannel(ctx: Context) {
@@ -128,6 +144,7 @@ object Reminders {
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(ctx: Context, intent: Intent) {
         if (intent.action == Reminders.REFRESH) { Reminders.scheduleAll(ctx); return }
+        intent.getStringExtra("mkey")?.let { Reminders.markFired(ctx, it) }
         show(ctx, intent)
         val say = intent.getStringExtra("say")
         if (!say.isNullOrBlank() && Speaker.enabled(ctx)) {
