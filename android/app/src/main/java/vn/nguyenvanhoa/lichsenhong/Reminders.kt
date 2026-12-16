@@ -85,14 +85,15 @@ object Reminders {
             if (e.allDay) continue
             val at = e.begin - lead * 60000L
             if (at <= now + 3000) continue
-            val title0 = e.title.ifBlank { if (fr) "Réunion" else if (en) "Meeting" else "Lịch họp" }
-            val t = (if (fr) "Réunion à " else if (en) "Meeting at " else "Họp lúc ") + hm.format(e.begin) + ": " + title0
+            val w = e.work
+            val title0 = e.title.ifBlank { if (fr) (if (w) "Réunion" else "Rendez-vous") else if (en) (if (w) "Meeting" else "Event") else (if (w) "Lịch họp" else "Lịch hẹn") }
+            val t = (if (fr) (if (w) "Réunion à " else "Rendez-vous à ") else if (en) (if (w) "Meeting at " else "Event at ") else (if (w) "Họp lúc " else "Lịch lúc ")) + hm.format(e.begin) + ": " + title0
             val body = hm.format(e.begin) + "–" + hm.format(e.end) + (if (e.loc.isNotBlank()) " · " + e.loc else "") + " · " + e.calName
             val mins = if (lead == 0) "" else lead.toString()
             val say = pre + when {
-                fr -> (if (lead == 0) "c'est l'heure de la réunion" else "réunion dans $mins minutes") + (if (sayTitle) " : " + title0 else "")
-                en -> (if (lead == 0) "your meeting starts now" else "meeting in $mins minutes") + (if (sayTitle) ": " + title0 else "")
-                else -> (if (lead == 0) "đến giờ họp" else "$mins phút nữa có lịch họp") + (if (sayTitle) ", " + title0 else "")
+                fr -> (if (lead == 0) (if (w) "c'est l'heure de la réunion" else "c'est l'heure du rendez-vous") else (if (w) "réunion dans $mins minutes" else "rendez-vous dans $mins minutes")) + (if (sayTitle) " : " + title0 else "")
+                en -> (if (lead == 0) (if (w) "your meeting starts now" else "your event starts now") else (if (w) "meeting in $mins minutes" else "event in $mins minutes")) + (if (sayTitle) ": " + title0 else "")
+                else -> (if (lead == 0) (if (w) "đến giờ họp" else "đến giờ hẹn") else (if (w) "$mins phút nữa có lịch họp" else "$mins phút nữa đến lịch hẹn")) + (if (sayTitle) ", " + title0 else "")
             }
             val pi2 = pi(ctx, 3000 + n, t, body, say, lang)
             val exact = Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()

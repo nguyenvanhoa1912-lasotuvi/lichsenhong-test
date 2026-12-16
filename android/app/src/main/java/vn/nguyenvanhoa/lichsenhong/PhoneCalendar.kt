@@ -71,7 +71,20 @@ object PhoneCalendar {
     }
 
     data class Ev(val id: Long, val begin: Long, val end: Long, val allDay: Boolean, val title: String,
-                  val loc: String, val calId: Long, val calName: String, val color: Int)
+                  val loc: String, val calId: Long, val calName: String, val color: Int, var work: Boolean = false)
+
+    private val WORK = Regex("exchange|outlook|microsoft|office|eas", RegexOption.IGNORE_CASE)
+    /** Lịch công ty = tài khoản Outlook/Exchange/Microsoft. */
+    private fun workCalendars(ctx: Context): Set<Long> {
+        val out = HashSet<Long>()
+        try {
+            ctx.contentResolver.query(CalendarContract.Calendars.CONTENT_URI,
+                arrayOf(CalendarContract.Calendars._ID, CalendarContract.Calendars.ACCOUNT_TYPE), null, null, null)?.use { c ->
+                while (c.moveToNext()) if (WORK.containsMatchIn(c.getString(1) ?: "")) out.add(c.getLong(0))
+            }
+        } catch (_: Exception) {}
+        return out
+    }
 
     fun query(ctx: Context, from: Long, to: Long, onlySelected: Boolean = true): List<Ev> {
         if (!hasPerm(ctx)) return emptyList()
@@ -87,6 +100,7 @@ object PhoneCalendar {
             CalendarContract.Instances.SELF_ATTENDEE_STATUS
         )
         val out = ArrayList<Ev>()
+        val work = workCalendars(ctx)
         try {
             ctx.contentResolver.query(b.build(), proj, null, null, CalendarContract.Instances.BEGIN + " ASC")?.use { c ->
                 while (c.moveToNext()) {
@@ -95,7 +109,7 @@ object PhoneCalendar {
                     if (c.getInt(9) == CalendarContract.Events.STATUS_CANCELED) continue
                     if (c.getInt(10) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) continue
                     out.add(Ev(c.getLong(0), c.getLong(1), c.getLong(2), c.getInt(3) == 1,
-                        (c.getString(4) ?: "").trim(), (c.getString(5) ?: "").trim(), cal, c.getString(7) ?: "", c.getInt(8)))
+                        (c.getString(4) ?: "").trim(), (c.getString(5) ?: "").trim(), cal, c.getString(7) ?: "", c.getInt(8), cal in work))
                 }
             }
         } catch (_: Exception) {}
@@ -113,7 +127,7 @@ object PhoneCalendar {
             val endIncl = if (e.allDay) maxOf(e.begin, e.end - 1) else maxOf(e.begin, e.end - 1)
             arr.put(JSONObject()
                 .put("id", e.id).put("b", e.begin).put("e", e.end).put("all", e.allDay)
-                .put("t", e.title).put("loc", e.loc).put("cal", e.calName)
+                .put("w", e.work).put("t", e.title).put("loc", e.loc).put("cal", e.calName)
                 .put("c", String.format("#%06X", 0xFFFFFF and e.color))
                 .put("sd", f.format(e.begin)).put("ed", f.format(endIncl))
                 .put("st", if (e.allDay) "" else hm.format(e.begin))
