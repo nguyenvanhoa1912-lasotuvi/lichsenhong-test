@@ -89,7 +89,16 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Gallery.initAds(applicationContext)
+        // Hỏi đồng ý quảng cáo (UMP) – chỉ hiện ở nơi luật yêu cầu (EU/UK…); xong mới khởi động quảng cáo
+        try {
+            val ci = com.google.android.ump.UserMessagingPlatform.getConsentInformation(this)
+            ci.requestConsentInfoUpdate(this, com.google.android.ump.ConsentRequestParameters.Builder().build(), {
+                com.google.android.ump.UserMessagingPlatform.loadAndShowConsentFormIfRequired(this) { _ ->
+                    if (ci.canRequestAds()) Gallery.initAds(applicationContext)
+                }
+            }, { _ -> Gallery.initAds(applicationContext) })
+            if (ci.canRequestAds()) Gallery.initAds(applicationContext)
+        } catch (_: Throwable) { Gallery.initAds(applicationContext) }
         web = WebView(this)
         root = FrameLayout(this)
         root.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))

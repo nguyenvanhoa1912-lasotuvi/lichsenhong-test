@@ -19,10 +19,12 @@ import java.net.URL
 /** Thư pháp: tải danh sách / ảnh từ Google Drive công khai và quảng cáo có thưởng. */
 object Gallery {
     // ID QUẢNG CÁO THỬ NGHIỆM của Google – thay bằng ID thật trước khi đưa lên Play.
-    const val REWARDED_UNIT = "ca-app-pub-3940256099942544/5224354917"
+    const val REWARDED_UNIT = "ca-app-pub-6775844569216671/1354137083"
     private var adsReady = false
 
+    @Volatile private var adsStarted = false
     fun initAds(ctx: Context) {
+        if (adsStarted) return; adsStarted = true
         Thread { try { MobileAds.initialize(ctx) { adsReady = true } } catch (_: Throwable) {} }.start()
     }
 

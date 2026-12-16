@@ -17,7 +17,7 @@
         android:label="@string/app_name"
         android:theme="@style/AppTheme"
         android:supportsRtl="false">
-        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713" />
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-6775844569216671~6917454950" />
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui,barcode" />
         <activity
             android:name=".MainActivity"
