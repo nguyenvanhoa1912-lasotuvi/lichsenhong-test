@@ -35,6 +35,7 @@ jobs:
           mkdir out
           cp android/app/build/outputs/apk/sideload/*.apk "out/LichSenHong-${{ github.run_number }}.apk"
           cp android/app/build/outputs/bundle/release/*.aab "out/LichSenHong-${{ github.run_number }}.aab"
+          cp android/app/build/outputs/mapping/release/mapping.txt "out/mapping-${{ github.run_number }}.txt" || true
       - uses: actions/upload-artifact@v4
         with: { name: "LichSenHong-${{ github.run_number }}", path: out/ }
       - name: Publish APK as release
