@@ -89,20 +89,16 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Hỏi đồng ý quảng cáo (UMP) – chỉ hiện ở nơi luật yêu cầu (EU/UK…); xong mới khởi động quảng cáo
-        try {
-            val ci = com.google.android.ump.UserMessagingPlatform.getConsentInformation(this)
-            ci.requestConsentInfoUpdate(this, com.google.android.ump.ConsentRequestParameters.Builder().build(), {
-                com.google.android.ump.UserMessagingPlatform.loadAndShowConsentFormIfRequired(this) { _ ->
-                    if (ci.canRequestAds()) Gallery.initAds(applicationContext)
-                }
-            }, { _ -> Gallery.initAds(applicationContext) })
-            if (ci.canRequestAds()) Gallery.initAds(applicationContext)
-        } catch (_: Throwable) { Gallery.initAds(applicationContext) }
-        web = WebView(this)
+        // Gắn khung nội dung trước rồi mới tạo WebView (tránh lỗi "Window couldn't find content container view")
         root = FrameLayout(this)
-        root.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         setContentView(root)
+        window.decorView
+        try {
+            web = WebView(this)
+        } catch (e: Throwable) {
+            showWebViewError(); return
+        }
+        root.addView(web, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         WindowCompat.setDecorFitsSystemWindows(window, false)
         paintBars("#FFEFF4", "#FFFFFF", true, true)
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
@@ -137,6 +133,16 @@ class MainActivity : ComponentActivity() {
         web.addJavascriptInterface(Bridge(), "LSHNative")
         if (savedInstanceState == null) web.loadUrl("https://appassets.androidplatform.net/assets/index.html")
         else web.restoreState(savedInstanceState)
+        // Hỏi đồng ý quảng cáo (UMP) – chỉ hiện ở nơi luật yêu cầu (EU/UK…); xong mới khởi động quảng cáo
+        try {
+            val ci = com.google.android.ump.UserMessagingPlatform.getConsentInformation(this)
+            ci.requestConsentInfoUpdate(this, com.google.android.ump.ConsentRequestParameters.Builder().build(), {
+                com.google.android.ump.UserMessagingPlatform.loadAndShowConsentFormIfRequired(this) { _ ->
+                    if (ci.canRequestAds()) Gallery.initAds(applicationContext)
+                }
+            }, { _ -> Gallery.initAds(applicationContext) })
+            if (ci.canRequestAds()) Gallery.initAds(applicationContext)
+        } catch (_: Throwable) { Gallery.initAds(applicationContext) }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 web.evaluateJavascript("window.__back?window.__back():false") { r ->
@@ -146,7 +152,29 @@ class MainActivity : ComponentActivity() {
         })
     }
 
-    override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); web.saveState(outState) }
+    override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); if (::web.isInitialized) web.saveState(outState) }
+
+    /** Máy thiếu hoặc đang cập nhật Android System WebView: hiện hướng dẫn thay vì dừng app. */
+    private fun showWebViewError() {
+        val vi = java.util.Locale.getDefault().language == "vi"
+        val box = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL; gravity = android.view.Gravity.CENTER
+            setPadding(64, 64, 64, 64); setBackgroundColor(Color.parseColor("#FFEFF4"))
+        }
+        box.addView(android.widget.TextView(this).apply {
+            text = if (vi) "Lịch Sen Hồng cần Android System WebView để hiển thị.\nHãy cập nhật hoặc bật ứng dụng này trên Google Play rồi mở lại app."
+                   else "Lotus Calendar needs Android System WebView.\nPlease update or enable it on Google Play, then reopen the app."
+            textSize = 17f; setTextColor(Color.parseColor("#333333")); gravity = android.view.Gravity.CENTER
+        })
+        box.addView(android.widget.Button(this).apply {
+            text = if (vi) "Mở Google Play" else "Open Google Play"
+            setOnClickListener {
+                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.google.android.webview"))) }
+                catch (_: Exception) { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.google.android.webview"))) } catch (_: Exception) {} }
+            }
+        })
+        root.addView(box, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+    }
 
     private lateinit var root: FrameLayout
     private fun paintBars(top: String, bottom: String, lightTop: Boolean, lightBottom: Boolean) {
@@ -158,7 +186,7 @@ class MainActivity : ComponentActivity() {
         @Suppress("DEPRECATION") if (Build.VERSION.SDK_INT < 35) { window.statusBarColor = Color.TRANSPARENT; window.navigationBarColor = Color.TRANSPARENT }
     }
 
-    private fun js(code: String) = runOnUiThread { web.evaluateJavascript(code, null) }
+    private fun js(code: String) = runOnUiThread { if (::web.isInitialized) web.evaluateJavascript(code, null) }
 
     inner class Bridge {
         @JavascriptInterface fun voice(lang: String?) = runOnUiThread {
